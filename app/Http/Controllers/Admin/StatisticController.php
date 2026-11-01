@@ -8,14 +8,25 @@ use App\Models\CentreEcrit;
 use App\Models\Cisco;
 use App\Models\Dren;
 use App\Models\GlobalSetting;
+use App\Models\AuditLog;
+use App\Models\CorrectionRequest;
 use App\Models\RepartitionSalle;
-use Illuminate\Support\Collection;
+use App\Services\StatCorrectionService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class StatisticController extends Controller
 {
+    private const PER_PAGE = 25;
+
+    public function __construct(private readonly StatCorrectionService $corrections)
+    {
+    }
+
     public function index(Request $request): View
     {
         $filters = [
@@ -26,45 +37,57 @@ class StatisticController extends Controller
             'centre_correction_id' => (int) $request->integer('centre_correction_id', 0),
             'centre_ecrit_id' => (int) $request->integer('centre_ecrit_id', 0),
             'centre_search' => trim((string) $request->query('centre_search', '')),
+            'axe' => trim((string) $request->query('axe', '')),
+            'point' => trim((string) $request->query('point', '')),
         ];
 
         if (! in_array($filters['type_examen'], ['ALL', 'BEPC', 'CEPE'], true)) {
             $filters['type_examen'] = 'ALL';
         }
 
-        $statsQuery = RepartitionSalle::query()
-            ->with('centreEcrit.centreCorrection.cisco.dren')
+        // Une ligne par centre et par année (et non plus une ligne par salle) : la liste reste courte
+        // même avec des milliers de centres. Les salles se déplient à la demande.
+        $groups = $this->filteredStats($filters)
+            ->select(
+                'centre_ecrit_id',
+                'annee',
+                DB::raw('COUNT(*) as lignes'),
+                DB::raw('COUNT(DISTINCT numero_salle) as salles'),
+                DB::raw('COALESCE(SUM(effectif), 0) as total_candidats'),
+                DB::raw('MAX(saisi_par) as saisi_par'),
+                DB::raw('MAX(axe_dispatching) as axe'),
+                DB::raw('MAX(point_largage) as point'),
+                DB::raw('COUNT(DISTINCT point_largage) as nb_points'),
+                DB::raw('COUNT(DISTINCT axe_dispatching) as nb_axes'),
+                DB::raw("MAX(CASE WHEN langue = 'TOTAL' THEN 1 ELSE 0 END) as is_cepe")
+            )
+            ->groupBy('centre_ecrit_id', 'annee')
             ->orderByDesc('annee')
             ->orderBy('centre_ecrit_id')
-            ->orderBy('langue')
-            ->orderBy('numero_salle');
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
-        if ($filters['annee'] !== '') {
-            $statsQuery->where('annee', $filters['annee']);
-        }
-        if ($filters['type_examen'] === 'BEPC') {
-            $statsQuery->where('langue', '!=', 'TOTAL');
-        } elseif ($filters['type_examen'] === 'CEPE') {
-            $statsQuery->where('langue', 'TOTAL');
-        }
-        if ($filters['dren_id'] > 0) {
-            $statsQuery->whereHas('centreEcrit.centreCorrection.cisco', fn ($query) => $query->where('dren_id', $filters['dren_id']));
-        }
-        if ($filters['cisco_id'] > 0) {
-            $statsQuery->whereHas('centreEcrit.centreCorrection', fn ($query) => $query->where('cisco_id', $filters['cisco_id']));
-        }
-        if ($filters['centre_correction_id'] > 0) {
-            $statsQuery->whereHas('centreEcrit', fn ($query) => $query->where('centre_correction_id', $filters['centre_correction_id']));
-        }
-        if ($filters['centre_ecrit_id'] > 0) {
-            $statsQuery->where('centre_ecrit_id', $filters['centre_ecrit_id']);
-        }
-        if ($filters['centre_search'] !== '') {
-            $needle = $filters['centre_search'];
-            $statsQuery->whereHas('centreEcrit', fn ($query) => $query->where('nom', 'like', "%{$needle}%"));
-        }
+        $centreIds = $groups->getCollection()->pluck('centre_ecrit_id')->unique()->values();
+        $centres = CentreEcrit::query()
+            ->with('centreCorrection.cisco.dren')
+            ->whereIn('id', $centreIds)
+            ->get()
+            ->keyBy('id');
 
-        $stats = $statsQuery->paginate(30)->withQueryString();
+        // Salles des centres de la page uniquement (une seule requête).
+        $sallesByGroup = $centreIds->isEmpty()
+            ? collect()
+            : $this->applyTypeFilter(
+                RepartitionSalle::query()
+                    ->whereIn('centre_ecrit_id', $centreIds)
+                    ->whereIn('annee', $groups->getCollection()->pluck('annee')->unique()->values()),
+                $filters['type_examen']
+            )
+                ->orderBy('langue')
+                ->orderBy('numero_salle')
+                ->get()
+                ->groupBy(fn (RepartitionSalle $row) => $row->centre_ecrit_id.'|'.$row->annee);
+
         $annees = RepartitionSalle::query()
             ->select('annee')
             ->distinct()
@@ -80,25 +103,23 @@ class StatisticController extends Controller
             ->when($filters['type_examen'] !== 'ALL', fn ($query) => $query->where('type_examen', $filters['type_examen']))
             ->orderBy('nom')
             ->get(['id', 'cisco_id', 'nom', 'type_examen']);
-        $centresEcrit = CentreEcrit::query()
-            ->with('centreCorrection.cisco.dren')
-            ->when($filters['type_examen'] !== 'ALL', fn ($query) => $query->where('type_examen', $filters['type_examen']))
-            ->orderBy('nom')
-            ->get(['id', 'centre_correction_id', 'nom', 'type_examen']);
-        $bulkStats = $filters['centre_ecrit_id'] > 0
-            ? $this->buildBulkStatsForCentre($filters['centre_ecrit_id'], $filters)
-            : collect();
+
+        $setting = GlobalSetting::query()->first();
 
         return view('admin.statistics.index', [
-            'stats' => $stats,
+            'groups' => $groups,
+            'centres' => $centres,
+            'sallesByGroup' => $sallesByGroup,
             'filters' => $filters,
             'annees' => $annees,
             'drens' => $drens,
             'ciscos' => $ciscos,
             'centresCorrection' => $centresCorrection,
-            'centresEcrit' => $centresEcrit,
-            'bulkStats' => $bulkStats,
-            'globalSetting' => GlobalSetting::query()->first(),
+            'globalSetting' => $setting,
+            'axeOptions' => $this->parseList((string) ($setting->dispatching_axes ?? '')),
+            'pointOptions' => $this->parseList((string) ($setting->dispatching_drop_points ?? '')),
+            'pendingCorrections' => CorrectionRequest::query()->where('status', CorrectionRequest::STATUS_PENDING)->count(),
+            'autoOpen' => $filters['centre_ecrit_id'] > 0 || $groups->count() === 1,
         ]);
     }
 
@@ -148,7 +169,7 @@ class StatisticController extends Controller
             'effectif' => ['required', 'integer', 'min:0', 'max:1000'],
         ]);
 
-        $stat->update($validated);
+        $this->corrections->updateEffectif($request, $stat, (int) $validated['effectif']);
 
         return back()->with('status', 'Effectif modifié. Salle/année/langue verrouillées.');
     }
@@ -167,53 +188,139 @@ class StatisticController extends Controller
         $stats = RepartitionSalle::query()
             ->where('centre_ecrit_id', $centreEcritId)
             ->whereIn('id', $rowIds)
-            ->get(['id', 'centre_ecrit_id']);
+            ->get()
+            ->keyBy('id');
 
         if ($stats->count() !== $rowIds->count()) {
             return back()->withErrors(['stat' => 'Certaines lignes ne correspondent pas au centre sélectionné.']);
         }
 
-        foreach ($validated['rows'] as $id => $row) {
-            RepartitionSalle::query()
-                ->where('id', (int) $id)
-                ->where('centre_ecrit_id', $centreEcritId)
-                ->update(['effectif' => (int) $row['effectif']]);
+        $changes = [];
+        DB::transaction(function () use ($validated, $stats, &$changes) {
+            foreach ($validated['rows'] as $id => $row) {
+                $stat = $stats->get((int) $id);
+                $new = (int) $row['effectif'];
+                if ($stat && (int) $stat->effectif !== $new) {
+                    $changes[] = [
+                        'salle' => (int) $stat->numero_salle,
+                        'langue' => (string) $stat->langue,
+                        'annee' => (string) $stat->annee,
+                        'ancien' => (int) $stat->effectif,
+                        'nouveau' => $new,
+                    ];
+                    $stat->update(['effectif' => $new]);
+                }
+            }
+        });
+
+        if ($changes === []) {
+            return back()->with('status', 'Aucun effectif n\'a changé.');
         }
 
-        return back()->with('status', 'Modification globale enregistrée pour le centre sélectionné.');
+        AuditLog::record($request, 'admin_modification_globale_effectifs', [
+            'centre_ecrit_id' => $centreEcritId,
+            'centre' => $this->corrections->centreLabel($centreEcritId),
+            'lignes_modifiees' => count($changes),
+            'changements' => array_slice($changes, 0, 40),
+        ]);
+
+        return back()->with('status', count($changes).' salle(s) modifiée(s) pour le centre sélectionné.');
     }
 
     public function destroyCentre(Request $request, int $centreEcritId): RedirectResponse
     {
-        $deleted = RepartitionSalle::query()
-            ->where('centre_ecrit_id', $centreEcritId)
-            ->delete();
+        $annee = trim((string) $request->input('annee', ''));
+        $deleted = $this->corrections->deleteCentreStats($request, $centreEcritId, $annee !== '' ? $annee : null);
 
         if ($deleted === 0) {
             return back()->withErrors(['stat' => 'Aucune statistique trouvée pour ce centre.']);
         }
 
-        return back()->with('status', "Centre supprimé avec succès ({$deleted} lignes supprimées).");
+        return back()->with('status', "Données du centre supprimées ({$deleted} lignes). L'opération est visible dans Anomalies > Historique.");
     }
 
-    private function buildBulkStatsForCentre(int $centreEcritId, array $filters): Collection
+    /** Change l'axe et/ou le point de largage d'un centre déjà saisi (erreur de choix à la saisie). */
+    public function updateCentreDispatch(Request $request, CentreEcrit $centreEcrit): RedirectResponse
     {
-        $query = RepartitionSalle::query()
-            ->with('centreEcrit.centreCorrection.cisco.dren')
-            ->where('centre_ecrit_id', $centreEcritId)
-            ->orderBy('annee')
-            ->orderBy('langue')
-            ->orderBy('numero_salle');
+        $validated = $request->validate([
+            'annee' => ['nullable', 'string', 'max:20'],
+            'axe' => ['nullable', 'string', 'max:255'],
+            'point' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $count = $this->corrections->updateDispatch(
+                $request,
+                (int) $centreEcrit->id,
+                $validated['annee'] ?? null,
+                $validated['axe'] ?? null,
+                $validated['point'] ?? null
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['dispatch' => $e->getMessage()]);
+        }
+
+        if ($count === 0) {
+            return back()->withErrors(['dispatch' => 'Aucune donnée saisie à modifier pour ce centre.']);
+        }
+
+        return back()->with('status', "Axe/point de largage modifié pour « {$centreEcrit->nom} » ({$count} lignes).");
+    }
+
+    /** Requête de base filtrée (sans select ni tri) sur repartition_salles. */
+    private function filteredStats(array $filters): Builder
+    {
+        $query = RepartitionSalle::query();
 
         if ($filters['annee'] !== '') {
             $query->where('annee', $filters['annee']);
         }
-        if ($filters['type_examen'] === 'BEPC') {
+        $this->applyTypeFilter($query, $filters['type_examen']);
+        if ($filters['dren_id'] > 0) {
+            $query->whereHas('centreEcrit.centreCorrection.cisco', fn ($q) => $q->where('dren_id', $filters['dren_id']));
+        }
+        if ($filters['cisco_id'] > 0) {
+            $query->whereHas('centreEcrit.centreCorrection', fn ($q) => $q->where('cisco_id', $filters['cisco_id']));
+        }
+        if ($filters['centre_correction_id'] > 0) {
+            $query->whereHas('centreEcrit', fn ($q) => $q->where('centre_correction_id', $filters['centre_correction_id']));
+        }
+        if ($filters['centre_ecrit_id'] > 0) {
+            $query->where('centre_ecrit_id', $filters['centre_ecrit_id']);
+        }
+        if ($filters['centre_search'] !== '') {
+            $needle = $filters['centre_search'];
+            $query->whereHas('centreEcrit', fn ($q) => $q->where('nom', 'like', "%{$needle}%"));
+        }
+        if ($filters['axe'] !== '') {
+            $query->where('axe_dispatching', $filters['axe']);
+        }
+        if ($filters['point'] !== '') {
+            $query->where('point_largage', $filters['point']);
+        }
+
+        return $query;
+    }
+
+    private function applyTypeFilter(Builder $query, string $typeExamen): Builder
+    {
+        if ($typeExamen === 'BEPC') {
             $query->where('langue', '!=', 'TOTAL');
-        } elseif ($filters['type_examen'] === 'CEPE') {
+        } elseif ($typeExamen === 'CEPE') {
             $query->where('langue', 'TOTAL');
         }
 
-        return $query->get();
+        return $query;
+    }
+
+    /** @return array<int,string> */
+    private function parseList(string $value): array
+    {
+        return collect(preg_split('/\r\n|\r|\n/', $value) ?: [])
+            ->map(fn ($item) => trim((string) $item))
+            ->filter(fn ($item) => $item !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 }

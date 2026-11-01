@@ -7,869 +7,672 @@
 <link rel="icon" type="image/svg+xml" href="{{ asset('soe-favicon.svg') }}">
     @include('partials.head-assets')
     <style>
-        :root {
-            --ref-ink: #0f172a;
-            --ref-muted: #64748b;
-            --ref-line: #e2e8f0;
-            --ref-soft: #f8fafc;
-            --ref-accent: #0f766e;
-            --ref-accent-soft: #ccfbf1;
-        }
-
-        body { font-family: var(--app-font-sans); }
-        .ref-panel {
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.98) 100%);
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
-        }
-        .ref-card {
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            background: #fff;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-        }
-        .ref-grid-card {
-            position: relative;
-            overflow: hidden;
-        }
-        .ref-grid-card::before {
-            content: "";
-            position: absolute;
-            inset: 0 auto auto 0;
-            width: 100%;
-            height: 3px;
-            background: linear-gradient(90deg, #0f766e, #14b8a6);
-        }
-        .ref-label {
-            font-size: 10px;
-            font-weight: 900;
-            letter-spacing: .18em;
-            text-transform: uppercase;
-            color: #94a3b8;
-        }
-        .ref-input, .ref-select {
-            width: 100%;
-            border-radius: 14px;
-            border: 1px solid var(--ref-line);
-            background: #fff;
-            padding: .75rem .95rem;
-            font-size: .92rem;
-            color: var(--ref-ink);
-            transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
-        }
-        .ref-input:focus, .ref-select:focus {
-            outline: none;
-            border-color: #14b8a6;
-            box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
-            background: #fff;
-        }
-        .ref-btn-primary {
-            border-radius: 14px;
-            background: linear-gradient(135deg, #0f172a, #1e293b);
-            color: #fff;
-            font-weight: 700;
-            transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
-        }
-        .ref-btn-primary:hover { transform: translateY(-1px); }
-        .ref-btn-secondary {
-            border-radius: 14px;
-            border: 1px solid var(--ref-line);
-            background: #fff;
-            color: #334155;
-            font-weight: 700;
-        }
-        .ref-btn-danger {
-            border-radius: 14px;
-            border: 1px solid #fecdd3;
-            background: #fff1f2;
-            color: #be123c;
-            font-weight: 700;
-        }
-        .ref-stat {
-            border: 1px solid rgba(226, 232, 240, 0.8);
-            border-radius: 22px;
-            background:
-                radial-gradient(circle at top right, rgba(20, 184, 166, 0.10), transparent 32%),
-                linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-        }
-        .ref-table-wrap {
-            overflow: hidden;
-            border-radius: 20px;
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            background: #fff;
-        }
-        .ref-table thead tr { background: #f8fafc; }
-        .ref-table th {
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            color: #64748b;
-        }
-        .ref-table td, .ref-table th {
-            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-            padding: .9rem .95rem;
-            vertical-align: top;
-        }
-        .ref-table tbody tr:hover { background: rgba(248, 250, 252, 0.9); }
-        .ref-chip {
-            display: inline-flex;
-            align-items: center;
-            border-radius: 999px;
-            padding: .28rem .65rem;
-            font-size: 11px;
-            font-weight: 800;
-        }
-        .ref-collapsible {
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            border-radius: 24px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.95) 100%);
-            overflow: hidden;
-        }
-        .ref-collapsible summary {
-            list-style: none;
-            cursor: pointer;
-        }
-        .ref-collapsible summary::-webkit-details-marker { display: none; }
-        .ref-collapsible-toggle {
-            transition: transform .22s ease;
-        }
-        .ref-collapsible[open] .ref-collapsible-toggle {
-            transform: rotate(180deg);
-        }
-        .ref-collapsible-body {
-            display: grid;
-            grid-template-rows: 0fr;
-            transition: grid-template-rows .24s ease;
-        }
-        .ref-collapsible[open] .ref-collapsible-body {
-            grid-template-rows: 1fr;
-        }
-        .ref-collapsible-inner {
-            overflow: hidden;
-        }
+        nav[role="navigation"] svg { width: 16px; height: 16px; }
+        nav[role="navigation"] a, nav[role="navigation"] span { font-size: 12px; }
+        .rf-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85rem; }
+        .rf-crumb { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--ui-accent-soft); color: var(--ui-accent-ink) !important; font-weight: 650; text-decoration: none !important; }
+        .rf-crumb.root { background: #e2e8f0; color: var(--ui-ink-2) !important; }
+        .rf-crumb a { color: inherit !important; text-decoration: none !important; font-weight: 800; }
+        .rf-sep { color: var(--ui-muted); }
+        .ui-table tr.is-selected td { background: var(--ui-accent-soft); }
+        .rf-edit > td { background: #f8fafc; padding: 12px 14px !important; }
+        .rf-edit form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+        .rf-edit .ui-field { min-width: 180px; flex: 1; }
+        .rf-add > summary { cursor: pointer; list-style: none; }
+        .rf-add > summary::-webkit-details-marker { display: none; }
+        .rf-add-body { padding: 14px 18px; border-top: 1px solid var(--ui-line); background: #f8fafc; }
+        .rf-add-body form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+        .rf-add-body .ui-field { min-width: 190px; flex: 1; }
+        .rf-scroll { max-height: 440px; overflow: auto; }
+        .rf-inline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .rf-inline .ui-input { max-width: 340px; }
+        .rf-search { display: flex; gap: 8px; align-items: center; }
+        .rf-search .ui-input { width: 230px; }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-900">
+@php
+    $level = (string) request()->query('level', '');
+    if (! in_array($level, ['dren', 'cisco', 'cc', 'ce', 'dispatch'], true)) {
+        $level = $selectedCentreCorrectionId > 0 ? 'ce' : ($selectedCiscoId > 0 ? 'cc' : ($selectedDrenId > 0 ? 'cisco' : 'dren'));
+    }
+
+    // Lien vers un état de navigation : une valeur null/0 retire le paramètre ; pages et recherches repartent de zéro.
+    $ref = function (array $over = []) use ($selectedProvinceId, $selectedDrenId, $selectedCiscoId, $selectedCentreCorrectionId, $selectedTypeExamen, $level) {
+        $params = array_merge([
+            'filter_province_id' => $selectedProvinceId,
+            'filter_dren_id' => $selectedDrenId,
+            'filter_cisco_id' => $selectedCiscoId,
+            'filter_centre_correction_id' => $selectedCentreCorrectionId,
+            'filter_type_examen' => $selectedTypeExamen,
+            'level' => $level,
+        ], $over);
+
+        return route('admin.references.index', array_filter($params, fn ($v) => $v !== null && $v !== '' && $v !== 0)).'#ref-work';
+    };
+
+    $hiddenSelection = function () use ($selectedProvinceId, $selectedDrenId, $selectedCiscoId, $selectedCentreCorrectionId, $selectedTypeExamen) {
+        $html = '';
+        foreach (['filter_province_id' => $selectedProvinceId, 'filter_dren_id' => $selectedDrenId, 'filter_cisco_id' => $selectedCiscoId, 'filter_centre_correction_id' => $selectedCentreCorrectionId, 'filter_type_examen' => $selectedTypeExamen] as $name => $value) {
+            if ($value !== 0 && $value !== '') {
+                $html .= '<input type="hidden" name="'.$name.'" value="'.e($value).'">';
+            }
+        }
+
+        return new \Illuminate\Support\HtmlString($html);
+    };
+
+    $zeroStats = ['drens' => 0, 'ciscos' => 0, 'centres_correction' => 0, 'centres_ecrit' => 0];
+    $orphans = $provinceStats[0] ?? $zeroStats;
+    $hasOrphans = array_sum($orphans) > 0;
+@endphp
 <div class="mx-auto max-w-[1700px] p-4 md:p-6 lg:p-8">
     <div class="flex flex-col gap-5 md:flex-row md:items-start">
         @include('partials.sidebar')
 
         <main class="min-w-0 flex-1">
-            <div class="ref-panel overflow-hidden rounded-[30px] backdrop-blur-sm transition-all duration-200 hover:shadow-xl">
-                <div class="border-b border-slate-200/80 bg-[radial-gradient(circle_at_top_right,_rgba(20,184,166,0.12),_transparent_28%),linear-gradient(120deg,_rgba(255,255,255,0.96),_rgba(248,250,252,0.96))] px-6 py-6 md:px-8 md:py-7">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <p class="ref-label">Administration Centrale</p>
-                            <h1 class="text-3xl font-black tracking-tight text-slate-900 md:text-4xl">Référentiels</h1>
-                            <p class="max-w-3xl text-sm font-medium leading-relaxed text-slate-500">Ajout, organisation et maintenance des DREN, CISCO, centres de correction, centres d'écrit et paramètres de dispatching.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <a class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:shadow" href="{{ route('admin.statistics.index') }}">Statistiques</a>
-                            <a class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:shadow" href="{{ route('admin.users.index') }}">Utilisateurs</a>
-                        </div>
+            <div class="ui-page">
+                <div class="ui-head">
+                    <div>
+                        <h1 class="ui-title">Référentiels</h1>
+                        <p class="ui-sub">Choisissez une province, puis une DREN, puis une CISCO : seuls les centres concernés s'affichent, par pages, avec recherche.</p>
+                    </div>
+                    <div class="ui-actions">
+                        <a class="ui-btn ghost" href="{{ route('admin.anomalies.index', ['tab' => 'doublons']) }}">Noms en double</a>
+                        <a class="ui-btn ghost" href="{{ route('admin.statistics.index') }}">Statistiques</a>
+                        <a class="ui-btn ghost" href="{{ route('admin.users.index') }}">Utilisateurs</a>
                     </div>
                 </div>
 
-                <div class="p-6 md:p-8">
-                    <div class="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5">
-                        <div class="ref-stat p-4">
-                            <p class="ref-label">DREN</p>
-                            <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format($drens->count(), 0, ',', ' ') }}</p>
-                        </div>
-                        <div class="ref-stat p-4">
-                            <p class="ref-label">CISCO</p>
-                            <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format($formCiscos->count(), 0, ',', ' ') }}</p>
-                        </div>
-                        <div class="ref-stat p-4">
-                            <p class="ref-label">Correction</p>
-                            <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format($formCentresCorrection->count(), 0, ',', ' ') }}</p>
-                        </div>
-                        <div class="ref-stat p-4">
-                            <p class="ref-label">Centres Écrit</p>
-                            <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format($centresEcritPage->total(), 0, ',', ' ') }}</p>
-                        </div>
-                        <div class="ref-stat p-4">
-                            <p class="ref-label">Dispatching</p>
-                            <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format(count($dispatchingAxes) + count($dispatchingDropPoints), 0, ',', ' ') }}</p>
-                        </div>
-                    </div>
+                @if(session('status'))<div class="ui-note ok">{{ session('status') }}</div>@endif
+                @if($errors->any())<div class="ui-note err">{{ $errors->first() }}</div>@endif
 
-                    @if(session('status'))
-                        <div class="mb-6 rounded-lg border border-emerald-200/80 bg-gradient-to-r from-emerald-50 to-white px-4 py-3 text-sm font-medium text-emerald-700 shadow-sm">{{ session('status') }}</div>
-                    @endif
-                    @if($errors->any())
-                        <div class="mb-6 rounded-lg border border-rose-200/80 bg-gradient-to-r from-rose-50 to-white px-4 py-3 text-sm font-medium text-rose-700 shadow-sm">
-                            @foreach($errors->all() as $error)
-                                <div>{{ $error }}</div>
+                <div class="ui-grid c5 keep2">
+                    <div class="ui-kpi slate"><div class="l">Provinces</div><div class="v">{{ number_format($totals['provinces'], 0, ',', ' ') }}</div></div>
+                    <div class="ui-kpi accent"><div class="l">DREN</div><div class="v">{{ number_format($totals['drens'], 0, ',', ' ') }}</div></div>
+                    <div class="ui-kpi blue"><div class="l">CISCO</div><div class="v">{{ number_format($totals['ciscos'], 0, ',', ' ') }}</div></div>
+                    <div class="ui-kpi violet"><div class="l">Centres de correction</div><div class="v">{{ number_format($totals['centres_correction'], 0, ',', ' ') }}</div></div>
+                    <div class="ui-kpi amber"><div class="l">Centres d'écrit</div><div class="v">{{ number_format($totals['centres_ecrit'], 0, ',', ' ') }}</div></div>
+                </div>
+
+                {{-- ===== Étape 1 : provinces (tableau) ===== --}}
+                <div class="ui-card" id="zone-filtres-referentiels">
+                    <div class="ui-card-h">
+                        <div>
+                            <h2>1 · Province</h2>
+                            <small>Cliquez sur une province pour ne voir que ses DREN, CISCO et centres.</small>
+                        </div>
+                        <div class="ui-row" title="Type d'examen des centres affichés">
+                            @foreach(['BEPC' => 'BEPC', 'CEPE' => 'CEPE', 'ALL' => 'Tous'] as $value => $label)
+                                <a class="ui-btn sm {{ $selectedTypeExamen === $value ? '' : 'ghost' }}" href="{{ $ref(['filter_type_examen' => $value]) }}">{{ $label }}</a>
                             @endforeach
                         </div>
-                    @endif
-
-                    <div class="mb-6 space-y-4">
-                        <details class="ref-collapsible" open>
-                            <summary class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                                <div>
-                                    <p class="ref-label">Création</p>
-                                    <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter DREN et CISCO</h2>
-                                </div>
-                                <svg class="ref-collapsible-toggle h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
-                            </summary>
-                            <div class="ref-collapsible-body">
-                                <div class="ref-collapsible-inner px-5 pb-5 md:px-6 md:pb-6">
-                                    <div class="grid gap-5 xl:grid-cols-2">
-                                        <div class="ref-card ref-grid-card rounded-[24px] p-5 md:p-6">
-                                            <div class="mb-4">
-                                                <p class="ref-label">Création</p>
-                                                <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter DREN</h2>
-                                            </div>
-                                            <form method="POST" action="{{ route('admin.references.drens.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                                                @csrf
-                                                <select class="ref-select" name="province_id" required>
-                                                    <option value="">Province (obligatoire)</option>
-                                                    @foreach($provinces as $province)
-                                                        <option value="{{ $province->id }}">{{ $province->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <input class="ref-input md:col-span-2" name="nom" placeholder="Nom DREN" required>
-                                                <button class="ref-btn-primary inline-flex items-center justify-center px-4 py-3 text-sm" type="submit">Ajouter</button>
-                                            </form>
-                                        </div>
-
-                                        <div class="ref-card ref-grid-card rounded-[24px] p-5 md:p-6">
-                                            <div class="mb-4">
-                                                <p class="ref-label">Création</p>
-                                                <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter CISCO</h2>
-                                            </div>
-                                            <form method="POST" action="{{ route('admin.references.ciscos.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                                                @csrf
-                                                <select class="ref-select" name="dren_id">
-                                                    <option value="">DREN (vide = ancienne CISCO)</option>
-                                                    @foreach($drens as $dren)
-                                                        <option value="{{ $dren->id }}">{{ $dren->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <select class="ref-select" name="province_id" title="Utile seulement sans DREN">
-                                                    <option value="">Province (si sans DREN)</option>
-                                                    @foreach($provinces as $province)
-                                                        <option value="{{ $province->id }}">{{ $province->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <input class="ref-input" name="nom" placeholder="Nom CISCO" required>
-                                                <button class="ref-btn-primary inline-flex items-center justify-center px-4 py-3 text-sm" type="submit">Ajouter</button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </details>
-
-                        <details class="ref-collapsible">
-                            <summary class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                                <div>
-                                    <p class="ref-label">Création</p>
-                                    <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter Centres</h2>
-                                </div>
-                                <svg class="ref-collapsible-toggle h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
-                            </summary>
-                            <div class="ref-collapsible-body">
-                                <div class="ref-collapsible-inner px-5 pb-5 md:px-6 md:pb-6">
-                                    <div class="grid gap-5 xl:grid-cols-2">
-                                        <div class="ref-card ref-grid-card rounded-[24px] p-5 md:p-6">
-                                            <div class="mb-4">
-                                                <p class="ref-label">Création</p>
-                                                <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter Centre de Correction</h2>
-                                            </div>
-                                            <form method="POST" action="{{ route('admin.references.centres-correction.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                                                @csrf
-                                                <select class="ref-select md:col-span-2" name="cisco_id" required>
-                                                    <option value="">CISCO</option>
-                                                    @foreach($formCiscos as $cisco)
-                                                        <option value="{{ $cisco->id }}">{{ $cisco->dren->nom ?? '-' }} / {{ $cisco->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <input class="ref-input" name="nom" placeholder="Nom centre correction" required>
-                                                <div class="inline-flex items-center rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{{ $centreTypeForForms }}</div>
-                                                <input type="hidden" name="type_examen" value="{{ $centreTypeForForms }}">
-                                                <div class="md:col-span-2">
-                                                    <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="is_eps_gym" value="1" class="ref-check w-4 h-4"> Centre EPS/GYM (épreuves physiques)</label>
-                                                    <input class="ref-input mt-1" type="number" min="0" step="1" name="eps_capacity" placeholder="Candidats EPS du centre (saisie manuelle)">
-                                                    <p class="text-xs text-slate-400 mt-1">Pour un centre EPS/GYM, saisissez le nombre de candidats de chaque centre (1 à 3 centres EPS possibles par CISCO).</p>
-                                                </div>
-                                                <div class="md:col-span-4">
-                                                    <button class="ref-btn-primary inline-flex items-center justify-center px-4 py-3 text-sm" type="submit">Ajouter Centre correction</button>
-                                                </div>
-                                            </form>
-                                        </div>
-
-                                        <div class="ref-card ref-grid-card rounded-[24px] p-5 md:p-6">
-                                            <div class="mb-4">
-                                                <p class="ref-label">Création</p>
-                                                <h2 class="mt-1 text-xl font-black text-slate-900">Ajouter Centre d'Écrit</h2>
-                                            </div>
-                                            <form method="POST" action="{{ route('admin.references.centres-ecrit.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                                                @csrf
-                                                <select class="ref-select md:col-span-2" name="centre_correction_id" required>
-                                                    <option value="">Centre correction</option>
-                                                    @foreach($formCentresCorrection as $cc)
-                                                        <option value="{{ $cc->id }}">{{ $cc->cisco->dren->nom ?? '-' }} / {{ $cc->cisco->nom ?? '-' }} / {{ $cc->nom }} ({{ $cc->type_examen }})</option>
-                                                    @endforeach
-                                                </select>
-                                                <input class="ref-input" name="nom" placeholder="Nom centre écrit" required>
-                                                <div class="inline-flex items-center rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{{ $centreTypeForForms }}</div>
-                                                <input type="hidden" name="type_examen" value="{{ $centreTypeForForms }}">
-                                                <label class="md:col-span-4 flex items-center gap-2 text-sm text-slate-700">
-                                                    <input type="checkbox" name="same_site_as_correction" value="1">
-                                                    Même lieu que le centre de correction choisi (un seul site sert d'écrit et de correction)
-                                                </label>
-                                                <div class="md:col-span-4">
-                                                    <button class="ref-btn-primary inline-flex items-center justify-center px-4 py-3 text-sm" type="submit">Ajouter Centre écrit</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </details>
                     </div>
+                    <div class="ui-table-wrap">
+                        <table class="ui-table">
+                            <thead>
+                            <tr>
+                                <th>Province</th>
+                                <th class="num">DREN</th>
+                                <th class="num">CISCO</th>
+                                <th class="num">Centres de correction</th>
+                                <th class="num">Centres d'écrit</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr class="{{ $selectedProvinceId === 0 ? 'is-selected' : '' }}">
+                                <td class="strong">Toutes les provinces</td>
+                                <td class="num">{{ number_format($totals['drens'], 0, ',', ' ') }}</td>
+                                <td class="num">{{ number_format($totals['ciscos'], 0, ',', ' ') }}</td>
+                                <td class="num">{{ number_format($totals['centres_correction'], 0, ',', ' ') }}</td>
+                                <td class="num">{{ number_format($totals['centres_ecrit'], 0, ',', ' ') }}</td>
+                                <td style="text-align:right"><a class="ui-btn ghost sm" href="{{ $ref(['filter_province_id' => null, 'filter_dren_id' => null, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'dren']) }}">Voir tout</a></td>
+                            </tr>
+                            @foreach($provinces as $province)
+                                @php $st = $provinceStats[$province->id] ?? $zeroStats; @endphp
+                                <tr class="{{ $selectedProvinceId === (int) $province->id ? 'is-selected' : '' }}">
+                                    <td class="strong">{{ $province->nom }}</td>
+                                    <td class="num">{{ number_format($st['drens'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($st['ciscos'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($st['centres_correction'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($st['centres_ecrit'], 0, ',', ' ') }}</td>
+                                    <td style="text-align:right"><a class="ui-btn {{ $selectedProvinceId === (int) $province->id ? 'accent' : 'ghost' }} sm" href="{{ $ref(['filter_province_id' => $province->id, 'filter_dren_id' => null, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'dren']) }}">Ouvrir ▸</a></td>
+                                </tr>
+                            @endforeach
+                            @if($hasOrphans)
+                                <tr class="{{ $selectedProvinceId === -1 ? 'is-selected' : '' }}">
+                                    <td class="strong">Sans province <span class="ui-badge amber">à rattacher</span></td>
+                                    <td class="num">{{ number_format($orphans['drens'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($orphans['ciscos'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($orphans['centres_correction'], 0, ',', ' ') }}</td>
+                                    <td class="num">{{ number_format($orphans['centres_ecrit'], 0, ',', ' ') }}</td>
+                                    <td style="text-align:right"><a class="ui-btn ghost sm" href="{{ $ref(['filter_province_id' => -1, 'filter_dren_id' => null, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'dren']) }}">Ouvrir ▸</a></td>
+                                </tr>
+                            @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
-                    <details id="zone-dispatching-referentiels" class="ref-collapsible mb-6 scroll-mt-24">
-                        <summary class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                            <div>
-                                <p class="ref-label">Paramètres Métier</p>
-                                <h2 class="mt-1 text-xl font-black text-slate-900">Axes de Dispatching et Points de Largage</h2>
-                                <p class="mt-1 max-w-2xl text-sm text-slate-500">Gestion rapide des listes utilisées dans la saisie. Les axes par défaut ont été préchargés et restent modifiables à tout moment.</p>
-                            </div>
-                            <svg class="ref-collapsible-toggle h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </summary>
-                        <div class="ref-collapsible-body">
-                        <div class="ref-collapsible-inner px-5 pb-5 md:px-6 md:pb-6">
-                        <div class="grid gap-5 md:grid-cols-2">
-                            <div class="rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
-                                <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Ajouter un axe</h3>
-                                <form method="POST" action="{{ route('admin.references.dispatching-axes.store') }}" class="flex flex-col gap-3 sm:flex-row">
+                {{-- ===== Fil d'Ariane ===== --}}
+                <div class="rf-crumbs" id="ref-work">
+                    <span class="ui-muted">Vous êtes dans :</span>
+                    <span class="rf-crumb root">{{ $selectedProvince ? '' : ($selectedProvinceId === -1 ? 'Sans province' : 'Toutes les provinces') }}@if($selectedProvince){{ $selectedProvince->nom }} <a href="{{ $ref(['filter_province_id' => null, 'filter_dren_id' => null, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null]) }}" title="Retirer">×</a>@endif</span>
+                    @if($selectedDren)
+                        <span class="rf-sep">›</span>
+                        <span class="rf-crumb">{{ $selectedDren->nom }} <a href="{{ $ref(['filter_dren_id' => null, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'dren']) }}" title="Retirer">×</a></span>
+                    @endif
+                    @if($selectedCisco)
+                        <span class="rf-sep">›</span>
+                        <span class="rf-crumb">{{ $selectedCisco->nom }} <a href="{{ $ref(['filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'cisco']) }}" title="Retirer">×</a></span>
+                    @endif
+                    @if($selectedCentreCorrection)
+                        <span class="rf-sep">›</span>
+                        <span class="rf-crumb">{{ $selectedCentreCorrection->nom }} <a href="{{ $ref(['filter_centre_correction_id' => null, 'level' => 'cc']) }}" title="Retirer">×</a></span>
+                    @endif
+                </div>
+
+                {{-- ===== Niveaux : un seul tableau affiché à la fois ===== --}}
+                <div class="ui-tabs">
+                    <a class="ui-tab {{ $level === 'dren' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'dren']) }}">2 · DREN ({{ number_format($drensPage->total(), 0, ',', ' ') }})</a>
+                    <a class="ui-tab {{ $level === 'cisco' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'cisco']) }}">3 · CISCO ({{ number_format($ciscosPage->total(), 0, ',', ' ') }})</a>
+                    <a class="ui-tab {{ $level === 'cc' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'cc']) }}">4 · Centres de correction ({{ number_format($centresCorrectionPage->total(), 0, ',', ' ') }})</a>
+                    <a class="ui-tab {{ $level === 'ce' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'ce']) }}">5 · Centres d'écrit ({{ number_format($centresEcritPage->total(), 0, ',', ' ') }})</a>
+                    <a class="ui-tab {{ $level === 'dispatch' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'dispatch']) }}">Axes et points de largage</a>
+                </div>
+
+                {{-- ---------------- DREN ---------------- --}}
+                @if($level === 'dren')
+                    <div class="ui-card">
+                        <div class="ui-card-h">
+                            <h2>DREN{{ $selectedProvince ? ' de '.$selectedProvince->nom : '' }}</h2>
+                            <form method="GET" class="rf-search">
+                                {{ $hiddenSelection() }}
+                                <input type="hidden" name="level" value="dren">
+                                <input type="search" name="q_dren" value="{{ $search['dren'] }}" placeholder="Rechercher une DREN…" class="ui-input sm">
+                                <button class="ui-btn sm" type="submit">Chercher</button>
+                            </form>
+                        </div>
+                        <details class="rf-add">
+                            <summary class="ui-card-h" style="border-top:1px solid var(--ui-line)"><span class="ui-btn accent sm">+ Ajouter une DREN</span></summary>
+                            <div class="rf-add-body">
+                                <form method="POST" action="{{ route('admin.references.drens.store') }}">
                                     @csrf
-                                    <input class="ref-input" name="nom" placeholder="Nom de l'axe" required>
-                                    <button class="ref-btn-primary px-4 py-3 text-sm" type="submit">Ajouter axe</button>
+                                    <label class="ui-field"><span>Nom</span><input class="ui-input" name="nom" required></label>
+                                    <label class="ui-field"><span>Province</span>
+                                        <select class="ui-select" name="province_id" required>
+                                            <option value="">Choisir…</option>
+                                            @foreach($provinces as $province)
+                                                <option value="{{ $province->id }}" {{ $selectedProvinceId === (int) $province->id ? 'selected' : '' }}>{{ $province->nom }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                    <button class="ui-btn accent" type="submit">Ajouter</button>
                                 </form>
                             </div>
-                            <div class="rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
-                                <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Ajouter un point de largage</h3>
-                                <form method="POST" action="{{ route('admin.references.dispatching-drop-points.store') }}" class="flex flex-col gap-3 sm:flex-row">
-                                    @csrf
-                                    <input class="ref-input" name="nom" placeholder="Nom du point de largage" required>
-                                    <button class="ref-btn-primary px-4 py-3 text-sm" type="submit">Ajouter point</button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <div class="mt-5 grid gap-5 md:grid-cols-2">
-                            <div class="ref-table-wrap overflow-x-auto">
-                                <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Axes configurés</h3>
-                                <table class="ref-table min-w-full border-collapse text-sm">
-                                    <thead><tr><th class="text-left">Axe</th><th class="text-left">Action</th></tr></thead>
-                                    <tbody>
-                                    @forelse($dispatchingAxes as $index => $axis)
-                                        <tr>
-                                            <td>
-                                                <form method="POST" action="{{ route('admin.references.dispatching-axes.update', $index) }}" class="flex flex-wrap gap-2">
-                                                    @csrf
-                                                    @method('PUT')
-                                                    <input class="ref-input" name="nom" value="{{ $axis }}" required>
-                                            </td>
-                                            <td>
-                                                    <div class="flex flex-wrap gap-2">
-                                                        <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
-                                                </form>
-                                                        <form method="POST" action="{{ route('admin.references.dispatching-axes.destroy', $index) }}" onsubmit="return confirm('Supprimer l\\'axe {{ addslashes($axis) }} ?');">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                        </form>
-                                                    </div>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr><td class="text-slate-500" colspan="2">Aucun axe configuré.</td></tr>
-                                    @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="ref-table-wrap overflow-x-auto">
-                                <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Points de largage configurés</h3>
-                                <table class="ref-table min-w-full border-collapse text-sm">
-                                    <thead><tr><th class="text-left">Point</th><th class="text-left">Action</th></tr></thead>
-                                    <tbody>
-                                    @forelse($dispatchingDropPoints as $index => $point)
-                                        <tr>
-                                            <td>
-                                                <form method="POST" action="{{ route('admin.references.dispatching-drop-points.update', $index) }}" class="flex flex-wrap gap-2">
-                                                    @csrf
-                                                    @method('PUT')
-                                                    <input class="ref-input" name="nom" value="{{ $point }}" required>
-                                            </td>
-                                            <td>
-                                                    <div class="flex flex-wrap gap-2">
-                                                        <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
-                                                </form>
-                                                        <form method="POST" action="{{ route('admin.references.dispatching-drop-points.destroy', $index) }}" onsubmit="return confirm('Supprimer le point de largage {{ addslashes($point) }} ?');">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                        </form>
-                                                    </div>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr><td class="text-slate-500" colspan="2">Aucun point de largage configuré.</td></tr>
-                                    @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        </div>
-                        </div>
-                    </details>
-
-                    <details id="zone-doublons-centres" class="ref-collapsible mb-6 scroll-mt-24" open>
-                        <summary class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                            <div class="ref-section-title">
-                                <span class="ref-section-icon"><i class="fas fa-copy"></i></span>
-                                <div>
-                                    <p class="ref-label">Contrôle doublons</p>
-                                    <h2 class="mt-1 text-xl font-black text-slate-900">Centres avec le même nom</h2>
-                                    <p class="mt-1 max-w-3xl text-sm font-medium text-slate-500">Les noms identiques sont regroupés par type d'examen, sans filtre DREN/CISCO. Les différences majuscules/minuscules sont ignorées.</p>
-                                </div>
-                            </div>
-                            <svg class="ref-collapsible-toggle h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </summary>
-                        <div class="ref-collapsible-body">
-                        <div class="ref-collapsible-inner px-5 pb-5 md:px-6 md:pb-6">
-                            <div class="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-                                <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-                                    <p class="ref-label text-amber-700">Groupes correction</p>
-                                    <p class="mt-1 text-2xl font-black text-amber-900">{{ number_format($duplicateCentreCorrectionGroups->count(), 0, ',', ' ') }}</p>
-                                </div>
-                                <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-                                    <p class="ref-label text-amber-700">Groupes écrit</p>
-                                    <p class="mt-1 text-2xl font-black text-amber-900">{{ number_format($duplicateCentreEcritGroups->count(), 0, ',', ' ') }}</p>
-                                </div>
-                                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-                                    <p class="ref-label">Portée</p>
-                                    <p class="mt-2 text-sm font-black text-slate-900">Par type, sans filtre CISCO</p>
-                                </div>
-                            </div>
-
-                            <div class="mb-4 flex items-center justify-between gap-3">
-                                <div>
-                                    <p class="ref-label">Centres de correction</p>
-                                    <h3 class="mt-1 text-lg font-black text-slate-900">Noms répétés dans le total centres correction</h3>
-                                </div>
-                                <span class="ref-chip bg-amber-100 text-amber-800">{{ number_format($duplicateCentreCorrectionRowsCount, 0, ',', ' ') }} lignes</span>
-                            </div>
-                            @forelse($duplicateCentreCorrectionGroups as $group)
-                                <div class="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                                        <div>
-                                            <p class="ref-label">Nom répété</p>
-                                            <h3 class="mt-1 text-lg font-black text-slate-900">{{ $group['nom'] }}</h3>
-                                        </div>
-                                        <div class="flex flex-wrap gap-2">
-                                            <span class="ref-chip bg-teal-100 text-teal-800">{{ $group['type_examen'] ?: 'Type non défini' }}</span>
-                                            <span class="ref-chip bg-amber-100 text-amber-800">{{ $group['count'] }} centres</span>
-                                        </div>
-                                    </div>
-                                    <div class="overflow-x-auto">
-                                        <table class="ref-table min-w-full border-collapse text-sm">
-                                            <thead>
-                                            <tr>
-                                                <th class="text-left">Localisation</th>
-                                                <th class="text-left">Type</th>
-                                                <th class="text-left">Nouveau nom centre correction</th>
-                                                <th class="text-left">Action</th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                            @foreach($group['centres'] as $centre)
-                                                <tr>
-                                                    <td>
-                                                        <div class="font-bold text-slate-900">{{ $centre->cisco->dren->nom ?? '-' }}</div>
-                                                        <div class="text-xs font-medium text-slate-500">{{ $centre->cisco->nom ?? '-' }} / ID centre correction: {{ $centre->id }}</div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="ref-chip bg-slate-100 text-slate-700">{{ $centre->type_examen ?: '-' }}</span>
-                                                    </td>
-                                                    <td>
-                                                        <form id="duplicate-centre-correction-{{ $centre->id }}" method="POST" action="{{ route('admin.references.centres-correction.duplicate-name.update', array_merge(['centreCorrection' => $centre->id], request()->query())) }}">
-                                                            @csrf
-                                                            @method('PUT')
-                                                            <input class="ref-input" name="nom" value="{{ $centre->nom }}" required>
-                                                        </form>
-                                                    </td>
-                                                    <td>
-                                                        <button class="ref-btn-primary px-3 py-2 text-sm" form="duplicate-centre-correction-{{ $centre->id }}" type="submit">Modifier</button>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-6 text-sm font-bold text-emerald-800">
-                                    Aucun doublon de centre de correction.
-                                </div>
-                            @endforelse
-
-                            <div class="mb-4 mt-8 flex items-center justify-between gap-3">
-                                <div>
-                                    <p class="ref-label">Centres d'écrit</p>
-                                    <h3 class="mt-1 text-lg font-black text-slate-900">Noms répétés dans le total centres écrit</h3>
-                                </div>
-                                <span class="ref-chip bg-amber-100 text-amber-800">{{ number_format($duplicateCentreEcritRowsCount, 0, ',', ' ') }} lignes</span>
-                            </div>
-                            @forelse($duplicateCentreEcritGroups as $group)
-                                <div class="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                                        <div>
-                                            <p class="ref-label">Nom répété</p>
-                                            <h3 class="mt-1 text-lg font-black text-slate-900">{{ $group['nom'] }}</h3>
-                                        </div>
-                                        <div class="flex flex-wrap gap-2">
-                                            <span class="ref-chip bg-teal-100 text-teal-800">{{ $group['type_examen'] ?: 'Type non défini' }}</span>
-                                            <span class="ref-chip bg-amber-100 text-amber-800">{{ $group['count'] }} centres</span>
-                                        </div>
-                                    </div>
-                                    <div class="overflow-x-auto">
-                                        <table class="ref-table min-w-full border-collapse text-sm">
-                                            <thead>
-                                            <tr>
-                                                <th class="text-left">Localisation</th>
-                                                <th class="text-left">Centre correction</th>
-                                                <th class="text-left">Type</th>
-                                                <th class="text-left">Nouveau nom centre écrit</th>
-                                                <th class="text-left">Action</th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                            @foreach($group['centres'] as $centre)
-                                                <tr>
-                                                    <td>
-                                                        <div class="font-bold text-slate-900">{{ $centre->centreCorrection->cisco->dren->nom ?? '-' }}</div>
-                                                        <div class="text-xs font-medium text-slate-500">{{ $centre->centreCorrection->cisco->nom ?? '-' }}</div>
-                                                    </td>
-                                                    <td>
-                                                        <div class="font-bold text-slate-900">{{ $centre->centreCorrection->nom ?? '-' }}</div>
-                                                        <div class="text-xs font-medium text-slate-500">ID centre écrit: {{ $centre->id }}</div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="ref-chip bg-slate-100 text-slate-700">{{ $centre->type_examen ?: '-' }}</span>
-                                                    </td>
-                                                    <td>
-                                                        <form id="duplicate-centre-ecrit-{{ $centre->id }}" method="POST" action="{{ route('admin.references.centres-ecrit.duplicate-name.update', array_merge(['centreEcrit' => $centre->id], request()->query())) }}">
-                                                            @csrf
-                                                            @method('PUT')
-                                                            <input class="ref-input" name="nom" value="{{ $centre->nom }}" required>
-                                                        </form>
-                                                    </td>
-                                                    <td>
-                                                        <button class="ref-btn-primary px-3 py-2 text-sm" form="duplicate-centre-ecrit-{{ $centre->id }}" type="submit">Modifier</button>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-6 text-sm font-bold text-emerald-800">
-                                    Aucun doublon de centre d'écrit.
-                                </div>
-                            @endforelse
-                        </div>
-                        </div>
-                    </details>
-                    <details id="zone-filtres-referentiels" class="ref-collapsible scroll-mt-24" open>
-                        <summary class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                            <div>
-                                <p class="ref-label">Maintenance</p>
-                                <h2 class="mt-1 text-xl font-black text-slate-900">Modifier Référentiels Existants</h2>
-                            </div>
-                            <svg class="ref-collapsible-toggle h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </summary>
-                        <div class="ref-collapsible-body">
-                        <div class="ref-collapsible-inner px-5 pb-5 md:px-6 md:pb-6">
-
-                        <form method="GET" action="{{ route('admin.references.index') }}#zone-filtres-referentiels" id="heritageFilterForm" class="mb-6 grid grid-cols-1 gap-3 rounded-[24px] border border-slate-200/80 bg-slate-50/90 p-4 md:grid-cols-5">
-                            <div>
-                                <label class="mb-1 block text-sm font-semibold text-slate-700" for="filter_type_examen">Filtre Examen</label>
-                                <select id="filter_type_examen" name="filter_type_examen" class="ref-select">
-                                    <option value="ALL" {{ $selectedTypeExamen === 'ALL' ? 'selected' : '' }}>Tous</option>
-                                    <option value="BEPC" {{ $selectedTypeExamen === 'BEPC' ? 'selected' : '' }}>BEPC</option>
-                                    <option value="CEPE" {{ $selectedTypeExamen === 'CEPE' ? 'selected' : '' }}>CEPE</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-semibold text-slate-700" for="filter_dren_id">Filtre DREN</label>
-                                <select id="filter_dren_id" name="filter_dren_id" class="ref-select">
-                                    <option value="">Toutes</option>
-                                    @foreach($drens as $dren)
-                                        <option value="{{ $dren->id }}" {{ (int) $selectedDrenId === (int) $dren->id ? 'selected' : '' }}>{{ $dren->nom }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-semibold text-slate-700" for="filter_cisco_id">Filtre CISCO</label>
-                                <select id="filter_cisco_id" name="filter_cisco_id" class="ref-select">
-                                    <option value="">Tous</option>
-                                    @foreach($filterCiscos as $cisco)
-                                        <option value="{{ $cisco->id }}" {{ (int) $selectedCiscoId === (int) $cisco->id ? 'selected' : '' }}>{{ $cisco->dren->nom ?? '-' }} / {{ $cisco->nom }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-semibold text-slate-700" for="filter_centre_correction_id">Filtre Centre correction</label>
-                                <select id="filter_centre_correction_id" name="filter_centre_correction_id" class="ref-select">
-                                    <option value="">Tous</option>
-                                    @foreach($filterCentresCorrection as $cc)
-                                        <option value="{{ $cc->id }}" {{ (int) $selectedCentreCorrectionId === (int) $cc->id ? 'selected' : '' }}>{{ $cc->cisco->dren->nom ?? '-' }} / {{ $cc->cisco->nom ?? '-' }} / {{ $cc->nom }} ({{ $cc->type_examen }})</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="flex items-end gap-2 md:col-span-2">
-                                <button class="ref-btn-primary w-full px-4 py-3 text-sm" type="submit">Filtrer</button>
-                                <a class="ref-btn-secondary w-full px-4 py-3 text-center text-sm" href="{{ route('admin.references.index') }}#zone-filtres-referentiels">Réinitialiser</a>
-                            </div>
-                        </form>
-
-                        <div class="mb-6 overflow-x-auto">
-                            <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">DREN</h3>
-                            <div class="ref-table-wrap">
-                            <table class="ref-table min-w-full border-collapse text-sm">
-                                <thead><tr><th class="text-left">Nom</th><th class="text-left">Action</th></tr></thead>
+                        </details>
+                        <div class="ui-table-wrap">
+                            <table class="ui-table">
+                                <thead><tr><th>DREN</th><th>Province</th><th class="num">CISCO</th><th class="num">Centres de correction</th><th class="num">Centres d'écrit</th><th>Actions</th></tr></thead>
                                 <tbody>
                                 @forelse($drensPage as $dren)
-                                    <tr>
+                                    @php $counts = $drenCounts[$dren->id] ?? ['ciscos' => 0, 'centres_correction' => 0, 'centres_ecrit' => 0]; @endphp
+                                    <tr class="{{ $selectedDrenId === (int) $dren->id ? 'is-selected' : '' }}">
+                                        <td class="strong">{{ $dren->nom }}</td>
+                                        <td>{{ $dren->provinceRef->nom ?? $dren->province ?? '—' }}</td>
+                                        <td class="num">{{ $counts['ciscos'] }}</td>
+                                        <td class="num">{{ $counts['centres_correction'] }}</td>
+                                        <td class="num">{{ $counts['centres_ecrit'] }}</td>
                                         <td>
-                                            <form method="POST" action="{{ route('admin.references.drens.update', $dren) }}" class="flex flex-wrap gap-2">
+                                            <div class="rf-inline">
+                                                <a class="ui-btn accent sm" href="{{ $ref(['filter_dren_id' => $dren->id, 'filter_province_id' => $dren->province_id ?: $selectedProvinceId, 'filter_cisco_id' => null, 'filter_centre_correction_id' => null, 'level' => 'cisco']) }}">Ouvrir ▸</a>
+                                                <button type="button" class="ui-btn ghost sm" data-edit="dren-{{ $dren->id }}">Modifier</button>
+                                                <form method="POST" action="{{ route('admin.references.drens.destroy', $dren) }}" data-confirm="Supprimer la DREN {{ $dren->nom }} et tout son contenu (CISCO, centres) ?" onsubmit="return confirm(this.dataset.confirm);">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="ui-btn danger sm" type="submit">Supprimer</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="rf-edit" id="edit-dren-{{ $dren->id }}" hidden>
+                                        <td colspan="6">
+                                            <form method="POST" action="{{ route('admin.references.drens.update', $dren) }}">
                                                 @csrf
                                                 @method('PUT')
-                                                <input class="ref-input" name="nom" value="{{ $dren->nom }}" required>
-                                                <select class="ref-select" name="province_id">
-                                                    <option value="">Province</option>
-                                                    @foreach($provinces as $province)
-                                                        <option value="{{ $province->id }}" {{ (int) $dren->province_id === (int) $province->id ? 'selected' : '' }}>{{ $province->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                        </td>
-                                        <td>
-                                                <div class="flex flex-wrap gap-2">
-                                                    <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
+                                                <label class="ui-field"><span>Nom</span><input class="ui-input" name="nom" value="{{ $dren->nom }}" required></label>
+                                                <label class="ui-field"><span>Province</span>
+                                                    <select class="ui-select" name="province_id">
+                                                        <option value="">— aucune —</option>
+                                                        @foreach($provinces as $province)
+                                                            <option value="{{ $province->id }}" {{ (int) $dren->province_id === (int) $province->id ? 'selected' : '' }}>{{ $province->nom }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </label>
+                                                <button class="ui-btn accent" type="submit">Enregistrer</button>
                                             </form>
-                                                    <form method="POST" action="{{ route('admin.references.drens.destroy', $dren) }}" onsubmit="return confirm('Supprimer la DREN {{ addslashes($dren->nom) }} et tout son héritage (CISCO, centres, statistiques) ?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                    </form>
-                                                </div>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td class="text-slate-500" colspan="2">Aucune DREN trouvée.</td></tr>
+                                    <tr><td colspan="6" class="ui-empty">Aucune DREN{{ $search['dren'] !== '' ? ' ne correspond à la recherche' : '' }}.</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
-                            </div>
-                            @if($drensPage->hasPages())
-                                <div class="mt-3">{{ $drensPage->links() }}</div>
-                            @endif
                         </div>
+                        @if($drensPage->hasPages())<div style="padding:14px 18px; border-top:1px solid var(--ui-line)">{{ $drensPage->links() }}</div>@endif
+                    </div>
+                @endif
 
-                        <div class="mb-6 overflow-x-auto">
-                            <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">CISCO</h3>
-                            <div class="ref-table-wrap">
-                            <table class="ref-table min-w-full border-collapse text-sm">
-                                <thead><tr><th class="text-left">DREN</th><th class="text-left">Nom</th><th class="text-left">Action</th></tr></thead>
+                {{-- ---------------- CISCO ---------------- --}}
+                @if($level === 'cisco')
+                    <div class="ui-card">
+                        <div class="ui-card-h">
+                            <h2>CISCO{{ $selectedDren ? ' de '.$selectedDren->nom : ($selectedProvince ? ' de '.$selectedProvince->nom : '') }}</h2>
+                            <form method="GET" class="rf-search">
+                                {{ $hiddenSelection() }}
+                                <input type="hidden" name="level" value="cisco">
+                                <input type="search" name="q_cisco" value="{{ $search['cisco'] }}" placeholder="Rechercher une CISCO…" class="ui-input sm">
+                                <button class="ui-btn sm" type="submit">Chercher</button>
+                            </form>
+                        </div>
+                        <details class="rf-add">
+                            <summary class="ui-card-h" style="border-top:1px solid var(--ui-line)"><span class="ui-btn accent sm">+ Ajouter une CISCO</span></summary>
+                            <div class="rf-add-body">
+                                <form method="POST" action="{{ route('admin.references.ciscos.store') }}">
+                                    @csrf
+                                    <label class="ui-field"><span>DREN</span>
+                                        <select class="ui-select" name="dren_id" required>
+                                            <option value="">Choisir…</option>
+                                            @foreach($drens as $dren)
+                                                @continue($selectedProvinceId > 0 && (int) $dren->province_id !== $selectedProvinceId)
+                                                <option value="{{ $dren->id }}" {{ $selectedDrenId === (int) $dren->id ? 'selected' : '' }}>{{ $dren->nom }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                    <label class="ui-field"><span>Nom de la CISCO</span><input class="ui-input" name="nom" required></label>
+                                    <button class="ui-btn accent" type="submit">Ajouter</button>
+                                </form>
+                            </div>
+                        </details>
+                        <div class="ui-table-wrap">
+                            <table class="ui-table">
+                                <thead><tr><th>CISCO</th><th>DREN</th><th class="num">Centres de correction</th><th class="num">Centres d'écrit</th><th>Actions</th></tr></thead>
                                 <tbody>
                                 @forelse($ciscosPage as $cisco)
-                                    <tr>
+                                    @php $counts = $ciscoCounts[$cisco->id] ?? ['centres_correction' => 0, 'centres_ecrit' => 0]; @endphp
+                                    <tr class="{{ $selectedCiscoId === (int) $cisco->id ? 'is-selected' : '' }}">
+                                        <td class="strong">{{ $cisco->nom }}</td>
+                                        <td>{{ $cisco->dren->nom ?? '— sans DREN —' }}</td>
+                                        <td class="num">{{ $counts['centres_correction'] }}</td>
+                                        <td class="num">{{ $counts['centres_ecrit'] }}</td>
                                         <td>
-                                            <form method="POST" action="{{ route('admin.references.ciscos.update', $cisco) }}" class="flex flex-wrap gap-2">
+                                            <div class="rf-inline">
+                                                <a class="ui-btn accent sm" href="{{ $ref(['filter_cisco_id' => $cisco->id, 'filter_dren_id' => $cisco->dren_id ?: $selectedDrenId, 'filter_centre_correction_id' => null, 'level' => 'cc']) }}">Ouvrir ▸</a>
+                                                <button type="button" class="ui-btn ghost sm" data-edit="cisco-{{ $cisco->id }}">Modifier</button>
+                                                <form method="POST" action="{{ route('admin.references.ciscos.destroy', $cisco) }}" data-confirm="Supprimer la CISCO {{ $cisco->nom }} et tous ses centres ?" onsubmit="return confirm(this.dataset.confirm);">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="ui-btn danger sm" type="submit">Supprimer</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="rf-edit" id="edit-cisco-{{ $cisco->id }}" hidden>
+                                        <td colspan="5">
+                                            <form method="POST" action="{{ route('admin.references.ciscos.update', $cisco) }}">
                                                 @csrf
                                                 @method('PUT')
-                                                <select class="ref-select" name="dren_id">
-                                                    <option value="">— sans DREN (historique) —</option>
-                                                    @foreach($drens as $dren)
-                                                        <option value="{{ $dren->id }}" {{ (int)$cisco->dren_id === (int)$dren->id ? 'selected' : '' }}>{{ $dren->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <select class="ref-select" name="province_id">
-                                                    <option value="">Province</option>
-                                                    @foreach($provinces as $province)
-                                                        <option value="{{ $province->id }}" {{ (int)$cisco->province_id === (int)$province->id ? 'selected' : '' }}>{{ $province->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                        </td>
-                                        <td><input class="ref-input" name="nom" value="{{ $cisco->nom }}" required></td>
-                                        <td>
-                                                <div class="flex flex-wrap gap-2">
-                                                    <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
+                                                <label class="ui-field"><span>Nom</span><input class="ui-input" name="nom" value="{{ $cisco->nom }}" required></label>
+                                                <label class="ui-field"><span>DREN</span>
+                                                    <select class="ui-select" name="dren_id">
+                                                        <option value="">— sans DREN (historique) —</option>
+                                                        @foreach($drens as $dren)
+                                                            <option value="{{ $dren->id }}" {{ (int) $cisco->dren_id === (int) $dren->id ? 'selected' : '' }}>{{ $dren->nom }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </label>
+                                                <label class="ui-field"><span>Province (si sans DREN)</span>
+                                                    <select class="ui-select" name="province_id">
+                                                        <option value="">—</option>
+                                                        @foreach($provinces as $province)
+                                                            <option value="{{ $province->id }}" {{ (int) $cisco->province_id === (int) $province->id ? 'selected' : '' }}>{{ $province->nom }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </label>
+                                                <button class="ui-btn accent" type="submit">Enregistrer</button>
                                             </form>
-                                                    <form method="POST" action="{{ route('admin.references.ciscos.destroy', $cisco) }}" onsubmit="return confirm('Supprimer le CISCO {{ addslashes($cisco->nom) }} et tous ses centres/statistiques ?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                    </form>
-                                                </div>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td class="text-slate-500" colspan="3">Aucun CISCO trouvé.</td></tr>
+                                    <tr><td colspan="5" class="ui-empty">Aucune CISCO{{ $search['cisco'] !== '' ? ' ne correspond à la recherche' : '' }}.</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
-                            </div>
-                            @if($ciscosPage->hasPages())
-                                <div class="mt-3">{{ $ciscosPage->links() }}</div>
-                            @endif
                         </div>
+                        @if($ciscosPage->hasPages())<div style="padding:14px 18px; border-top:1px solid var(--ui-line)">{{ $ciscosPage->links() }}</div>@endif
+                    </div>
+                @endif
 
-                        <div class="mb-6 overflow-x-auto">
-                            <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Centres de correction</h3>
-                            <div class="ref-table-wrap">
-                            <table class="ref-table min-w-full border-collapse text-sm">
-                                <thead><tr><th class="text-left">CISCO</th><th class="text-left">Nom</th><th class="text-left">Type</th><th class="text-left">EPS/GYM</th><th class="text-left">Action</th></tr></thead>
+                {{-- ---------------- CENTRES DE CORRECTION ---------------- --}}
+                @if($level === 'cc')
+                    <div class="ui-card">
+                        <div class="ui-card-h">
+                            <h2>Centres de correction{{ $selectedCisco ? ' · '.$selectedCisco->nom : ($selectedDren ? ' · '.$selectedDren->nom : '') }}</h2>
+                            <form method="GET" class="rf-search">
+                                {{ $hiddenSelection() }}
+                                <input type="hidden" name="level" value="cc">
+                                <input type="search" name="q_cc" value="{{ $search['cc'] }}" placeholder="Rechercher un centre…" class="ui-input sm">
+                                <button class="ui-btn sm" type="submit">Chercher</button>
+                            </form>
+                        </div>
+                        <details class="rf-add">
+                            <summary class="ui-card-h" style="border-top:1px solid var(--ui-line)"><span class="ui-btn accent sm">+ Ajouter un centre de correction ({{ $centreTypeForForms }})</span></summary>
+                            <div class="rf-add-body">
+                                <form method="POST" action="{{ route('admin.references.centres-correction.store') }}" data-cascade data-type="{{ $centreTypeForForms }}" data-dren="{{ $selectedDrenId }}" data-cisco="{{ $selectedCiscoId }}">
+                                    @csrf
+                                    <input type="hidden" name="type_examen" value="{{ $centreTypeForForms }}">
+                                    <label class="ui-field"><span>DREN</span>
+                                        <select class="ui-select" data-cs="dren">
+                                            <option value="">Toutes</option>
+                                            @foreach($drens as $dren)<option value="{{ $dren->id }}">{{ $dren->nom }}</option>@endforeach
+                                        </select>
+                                    </label>
+                                    <label class="ui-field"><span>CISCO</span>
+                                        <select class="ui-select" name="cisco_id" data-cs="cisco" required><option value="">Choisir…</option></select>
+                                    </label>
+                                    <label class="ui-field"><span>Nom du centre</span><input class="ui-input" name="nom" required></label>
+                                    <label class="ui-check"><input type="checkbox" name="is_eps_gym" value="1"> Centre EPS/GYM</label>
+                                    <label class="ui-field" style="max-width:190px"><span>Candidats EPS</span><input class="ui-input" type="number" min="0" step="1" name="eps_capacity"></label>
+                                    <button class="ui-btn accent" type="submit">Ajouter</button>
+                                </form>
+                            </div>
+                        </details>
+                        <div class="ui-table-wrap">
+                            <table class="ui-table">
+                                <thead><tr><th>Centre de correction</th><th>DREN / CISCO</th><th>Examen</th><th>EPS/GYM</th><th class="num">Centres d'écrit</th><th>Actions</th></tr></thead>
                                 <tbody>
                                 @forelse($centresCorrectionPage as $cc)
-                                    <tr>
+                                    <tr class="{{ $selectedCentreCorrectionId === (int) $cc->id ? 'is-selected' : '' }}">
+                                        <td class="strong">{{ $cc->nom }}</td>
+                                        <td>{{ $cc->cisco->dren->nom ?? '-' }}<span class="sub">{{ $cc->cisco->nom ?? '-' }}</span></td>
+                                        <td><span class="ui-badge {{ $cc->type_examen === 'CEPE' ? 'violet' : 'blue' }}">{{ $cc->type_examen }}</span></td>
+                                        <td>{{ $cc->is_eps_gym ? 'Oui'.($cc->eps_capacity !== null ? ' · '.$cc->eps_capacity : '') : '—' }}</td>
+                                        <td class="num">{{ $centreCorrectionCounts[$cc->id] ?? 0 }}</td>
                                         <td>
+                                            <div class="rf-inline">
+                                                <a class="ui-btn accent sm" href="{{ $ref(['filter_centre_correction_id' => $cc->id, 'filter_cisco_id' => $cc->cisco_id, 'level' => 'ce']) }}">Ouvrir ▸</a>
+                                                <button type="button" class="ui-btn ghost sm" data-edit="cc-{{ $cc->id }}">Modifier</button>
+                                                <form method="POST" action="{{ route('admin.references.centres-correction.destroy', $cc) }}" data-confirm="Supprimer le centre de correction {{ $cc->nom }} et ses centres d'écrit ?" onsubmit="return confirm(this.dataset.confirm);">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="ui-btn danger sm" type="submit">Supprimer</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="rf-edit" id="edit-cc-{{ $cc->id }}" hidden>
+                                        <td colspan="6">
                                             <form method="POST" action="{{ route('admin.references.centres-correction.update', $cc) }}">
                                                 @csrf
                                                 @method('PUT')
-                                                <select class="ref-select" name="cisco_id" required>
-                                                    @foreach($allCiscos as $cisco)
-                                                        <option value="{{ $cisco->id }}" {{ (int)$cc->cisco_id === (int)$cisco->id ? 'selected' : '' }}>{{ $cisco->dren->nom ?? '-' }} / {{ $cisco->nom }}</option>
-                                                    @endforeach
-                                                </select>
-                                        </td>
-                                        <td><input class="ref-input" name="nom" value="{{ $cc->nom }}" required></td>
-                                        <td>
-                                                <select class="ref-select" name="type_examen" required>
-                                                    <option value="BEPC" {{ $cc->type_examen === 'BEPC' ? 'selected' : '' }}>BEPC</option>
-                                                    <option value="CEPE" {{ $cc->type_examen === 'CEPE' ? 'selected' : '' }}>CEPE</option>
-                                                </select>
-                                        </td>
-                                        <td>
-                                            <div class="flex flex-col gap-1">
-                                                <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="is_eps_gym" value="1" class="ref-check w-4 h-4" {{ $cc->is_eps_gym ? 'checked' : '' }}> EPS/GYM</label>
-                                                <input class="ref-input text-sm" type="number" min="0" step="1" name="eps_capacity" value="{{ $cc->eps_capacity ?? '' }}" placeholder="Candidats EPS">
-                                            </div>
-                                        </td>
-                                        <td>
-                                                <div class="flex flex-wrap gap-2">
-                                                    <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
+                                                <label class="ui-field"><span>Nom</span><input class="ui-input" name="nom" value="{{ $cc->nom }}" required></label>
+                                                <label class="ui-field"><span>CISCO</span>
+                                                    {{-- La liste complète n'est chargée qu'à l'ouverture (voir script) --}}
+                                                    <select class="ui-select" name="cisco_id" data-lazy="ciscos" required>
+                                                        <option value="{{ $cc->cisco_id }}" selected>{{ ($cc->cisco->dren->nom ?? '-').' / '.($cc->cisco->nom ?? '-') }}</option>
+                                                    </select>
+                                                </label>
+                                                <label class="ui-field" style="max-width:130px"><span>Examen</span>
+                                                    <select class="ui-select" name="type_examen" required>
+                                                        <option value="BEPC" {{ $cc->type_examen === 'BEPC' ? 'selected' : '' }}>BEPC</option>
+                                                        <option value="CEPE" {{ $cc->type_examen === 'CEPE' ? 'selected' : '' }}>CEPE</option>
+                                                    </select>
+                                                </label>
+                                                <label class="ui-check"><input type="checkbox" name="is_eps_gym" value="1" {{ $cc->is_eps_gym ? 'checked' : '' }}> EPS/GYM</label>
+                                                <label class="ui-field" style="max-width:170px"><span>Candidats EPS</span><input class="ui-input" type="number" min="0" step="1" name="eps_capacity" value="{{ $cc->eps_capacity ?? '' }}"></label>
+                                                <button class="ui-btn accent" type="submit">Enregistrer</button>
                                             </form>
-                                                    <form method="POST" action="{{ route('admin.references.centres-correction.destroy', $cc) }}" onsubmit="return confirm('Supprimer le centre de correction {{ addslashes($cc->nom) }} ({{ $cc->type_examen }}) et tous ses centres d\\'écrit/statistiques ?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                    </form>
-                                                </div>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td class="text-slate-500" colspan="5">Aucun centre de correction trouvé.</td></tr>
+                                    <tr><td colspan="6" class="ui-empty">Aucun centre de correction{{ $search['cc'] !== '' ? ' ne correspond à la recherche' : ' ici' }}.</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
-                            </div>
-                            @if($centresCorrectionPage->hasPages())
-                                <div class="mt-3">{{ $centresCorrectionPage->links() }}</div>
-                            @endif
                         </div>
+                        @if($centresCorrectionPage->hasPages())<div style="padding:14px 18px; border-top:1px solid var(--ui-line)">{{ $centresCorrectionPage->links() }}</div>@endif
+                    </div>
+                @endif
 
-                        <div class="overflow-x-auto">
-                            <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Centres d'écrit</h3>
-                            <div class="ref-table-wrap">
-                            <table class="ref-table min-w-full border-collapse text-sm">
-                                <thead><tr><th class="text-left">Centre correction</th><th class="text-left">Nom</th><th class="text-left">Type</th><th class="text-left">Action</th></tr></thead>
+                {{-- ---------------- CENTRES D'ÉCRIT ---------------- --}}
+                @if($level === 'ce')
+                    <div class="ui-card">
+                        <div class="ui-card-h">
+                            <h2>Centres d'écrit{{ $selectedCentreCorrection ? ' · '.$selectedCentreCorrection->nom : ($selectedCisco ? ' · '.$selectedCisco->nom : '') }}</h2>
+                            <form method="GET" class="rf-search">
+                                {{ $hiddenSelection() }}
+                                <input type="hidden" name="level" value="ce">
+                                <input type="search" name="q_ce" value="{{ $search['ce'] }}" placeholder="Rechercher un centre…" class="ui-input sm">
+                                <button class="ui-btn sm" type="submit">Chercher</button>
+                            </form>
+                        </div>
+                        <details class="rf-add">
+                            <summary class="ui-card-h" style="border-top:1px solid var(--ui-line)"><span class="ui-btn accent sm">+ Ajouter un centre d'écrit ({{ $centreTypeForForms }})</span></summary>
+                            <div class="rf-add-body">
+                                <form method="POST" action="{{ route('admin.references.centres-ecrit.store') }}" data-cascade data-type="{{ $centreTypeForForms }}" data-dren="{{ $selectedDrenId }}" data-cisco="{{ $selectedCiscoId }}" data-cc="{{ $selectedCentreCorrectionId }}">
+                                    @csrf
+                                    <input type="hidden" name="type_examen" value="{{ $centreTypeForForms }}">
+                                    <label class="ui-field"><span>DREN</span>
+                                        <select class="ui-select" data-cs="dren">
+                                            <option value="">Toutes</option>
+                                            @foreach($drens as $dren)<option value="{{ $dren->id }}">{{ $dren->nom }}</option>@endforeach
+                                        </select>
+                                    </label>
+                                    <label class="ui-field"><span>CISCO</span>
+                                        <select class="ui-select" data-cs="cisco"><option value="">Toutes</option></select>
+                                    </label>
+                                    <label class="ui-field"><span>Centre de correction</span>
+                                        <select class="ui-select" name="centre_correction_id" data-cs="cc" required><option value="">Choisir…</option></select>
+                                    </label>
+                                    <label class="ui-field"><span>Nom du centre d'écrit</span><input class="ui-input" name="nom" required></label>
+                                    <label class="ui-check"><input type="checkbox" name="same_site_as_correction" value="1"> Même lieu que le centre de correction</label>
+                                    <button class="ui-btn accent" type="submit">Ajouter</button>
+                                </form>
+                            </div>
+                        </details>
+                        <div class="ui-table-wrap">
+                            <table class="ui-table">
+                                <thead><tr><th>Centre d'écrit</th><th>Centre de correction</th><th>DREN / CISCO</th><th>Examen</th><th>Même site</th><th>Actions</th></tr></thead>
                                 <tbody>
                                 @forelse($centresEcritPage as $ce)
+                                    @php $ceCisco = $ce->centreCorrection?->cisco; @endphp
                                     <tr>
+                                        <td class="strong">{{ $ce->nom }}</td>
+                                        <td>{{ $ce->centreCorrection->nom ?? '-' }}</td>
+                                        <td>{{ $ceCisco?->dren?->nom ?? '-' }}<span class="sub">{{ $ceCisco?->nom ?? '-' }}</span></td>
+                                        <td><span class="ui-badge {{ $ce->type_examen === 'CEPE' ? 'violet' : 'blue' }}">{{ $ce->type_examen }}</span></td>
+                                        <td>{{ $ce->same_site_as_correction ? 'Oui' : '—' }}</td>
                                         <td>
+                                            <div class="rf-inline">
+                                                <button type="button" class="ui-btn ghost sm" data-edit="ce-{{ $ce->id }}">Modifier</button>
+                                                <form method="POST" action="{{ route('admin.references.centres-ecrit.destroy', $ce) }}" data-confirm="Supprimer le centre d'écrit {{ $ce->nom }} ?" onsubmit="return confirm(this.dataset.confirm);">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="ui-btn danger sm" type="submit">Supprimer</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="rf-edit" id="edit-ce-{{ $ce->id }}" hidden>
+                                        <td colspan="6">
                                             <form method="POST" action="{{ route('admin.references.centres-ecrit.update', $ce) }}">
                                                 @csrf
                                                 @method('PUT')
-                                                <select class="ref-select" name="centre_correction_id" required>
-                                                    @foreach($allCentresCorrection as $cc)
-                                                        <option value="{{ $cc->id }}" {{ (int)$ce->centre_correction_id === (int)$cc->id ? 'selected' : '' }}>{{ $cc->cisco->dren->nom ?? '-' }} / {{ $cc->cisco->nom ?? '-' }} / {{ $cc->nom }} ({{ $cc->type_examen }})</option>
-                                                    @endforeach
-                                                </select>
-                                        </td>
-                                        <td><input class="ref-input" name="nom" value="{{ $ce->nom }}" required></td>
-                                        <td>
-                                                <select class="ref-select" name="type_examen" required>
-                                                    <option value="BEPC" {{ $ce->type_examen === 'BEPC' ? 'selected' : '' }}>BEPC</option>
-                                                    <option value="CEPE" {{ $ce->type_examen === 'CEPE' ? 'selected' : '' }}>CEPE</option>
-                                                </select>
-                                                <label class="mt-2 flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" name="same_site_as_correction" value="1" {{ $ce->same_site_as_correction ? 'checked' : '' }}> même site que la correction</label>
-                                        </td>
-                                        <td>
-                                                <div class="flex flex-wrap gap-2">
-                                                    <button class="ref-btn-primary px-3 py-2 text-sm" type="submit">Modifier</button>
+                                                <label class="ui-field"><span>Nom</span><input class="ui-input" name="nom" value="{{ $ce->nom }}" required></label>
+                                                <label class="ui-field"><span>Centre de correction</span>
+                                                    <select class="ui-select" name="centre_correction_id" data-lazy="cc" required>
+                                                        <option value="{{ $ce->centre_correction_id }}" selected>{{ ($ceCisco?->dren?->nom ?? '-').' / '.($ceCisco?->nom ?? '-').' / '.($ce->centreCorrection->nom ?? '-') }}</option>
+                                                    </select>
+                                                </label>
+                                                <label class="ui-field" style="max-width:130px"><span>Examen</span>
+                                                    <select class="ui-select" name="type_examen" required>
+                                                        <option value="BEPC" {{ $ce->type_examen === 'BEPC' ? 'selected' : '' }}>BEPC</option>
+                                                        <option value="CEPE" {{ $ce->type_examen === 'CEPE' ? 'selected' : '' }}>CEPE</option>
+                                                    </select>
+                                                </label>
+                                                <label class="ui-check"><input type="checkbox" name="same_site_as_correction" value="1" {{ $ce->same_site_as_correction ? 'checked' : '' }}> Même site</label>
+                                                <button class="ui-btn accent" type="submit">Enregistrer</button>
                                             </form>
-                                                    <form method="POST" action="{{ route('admin.references.centres-ecrit.destroy', $ce) }}" onsubmit="return confirm('Supprimer le centre d\\'écrit {{ addslashes($ce->nom) }} ({{ $ce->type_examen }}) et ses statistiques ?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button class="ref-btn-danger px-3 py-2 text-sm" type="submit">Supprimer</button>
-                                                    </form>
-                                                </div>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td class="text-slate-500" colspan="4">Aucun centre d'écrit trouvé.</td></tr>
+                                    <tr><td colspan="6" class="ui-empty">Aucun centre d'écrit{{ $search['ce'] !== '' ? ' ne correspond à la recherche' : ' ici' }}.</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
+                        </div>
+                        @if($centresEcritPage->hasPages())<div style="padding:14px 18px; border-top:1px solid var(--ui-line)">{{ $centresEcritPage->links() }}</div>@endif
+                    </div>
+                @endif
+
+                {{-- ---------------- AXES ET POINTS DE LARGAGE ---------------- --}}
+                @if($level === 'dispatch')
+                    <div class="ui-split">
+                        @foreach([
+                            ['title' => 'Axes de dispatching', 'items' => $dispatchingAxes, 'store' => 'admin.references.dispatching-axes.store', 'update' => 'admin.references.dispatching-axes.update', 'destroy' => 'admin.references.dispatching-axes.destroy', 'placeholder' => 'Nom de l\'axe', 'noun' => 'l\'axe'],
+                            ['title' => 'Points de largage (BEPC)', 'items' => $dispatchingDropPoints, 'store' => 'admin.references.dispatching-drop-points.store', 'update' => 'admin.references.dispatching-drop-points.update', 'destroy' => 'admin.references.dispatching-drop-points.destroy', 'placeholder' => 'Nom du point de largage', 'noun' => 'le point'],
+                        ] as $list)
+                            <div class="ui-card">
+                                <div class="ui-card-h">
+                                    <h2>{{ $list['title'] }}</h2>
+                                    <span class="ui-badge">{{ count($list['items']) }}</span>
+                                </div>
+                                <div class="rf-add-body" style="border-top:0; border-bottom:1px solid var(--ui-line)">
+                                    <form method="POST" action="{{ route($list['store']) }}">
+                                        @csrf
+                                        <label class="ui-field"><span>Ajouter</span><input class="ui-input" name="nom" placeholder="{{ $list['placeholder'] }}" required></label>
+                                        <button class="ui-btn accent" type="submit">Ajouter</button>
+                                    </form>
+                                </div>
+                                <div class="rf-scroll">
+                                    <table class="ui-table">
+                                        <tbody>
+                                        @forelse($list['items'] as $index => $item)
+                                            <tr>
+                                                <td>
+                                                    <form method="POST" action="{{ route($list['update'], $index) }}" class="rf-inline">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <input class="ui-input sm" name="nom" value="{{ $item }}" required>
+                                                        <button class="ui-btn ghost sm" type="submit">Modifier</button>
+                                                    </form>
+                                                </td>
+                                                <td style="width:1%">
+                                                    <form method="POST" action="{{ route($list['destroy'], $index) }}" data-confirm="Supprimer {{ $list['noun'] }} « {{ $item }} » ?" onsubmit="return confirm(this.dataset.confirm);">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="ui-btn danger sm" type="submit">Supprimer</button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td class="ui-empty">Aucun élément configuré.</td></tr>
+                                        @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
-                            @if($centresEcritPage->hasPages())
-                                <div class="mt-3">{{ $centresEcritPage->links() }}</div>
-                            @endif
-                        </div>
-                        </div>
-                        </div>
-                    </details>
-                </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </main>
     </div>
 </div>
 <script>
+    window.REF = {
+        ciscos: @json($ciscoOptions),
+        ccs: @json($centreCorrectionOptions)
+    };
+
     (function () {
-        const form = document.getElementById('heritageFilterForm');
-        const examen = document.getElementById('filter_type_examen');
-        const dren = document.getElementById('filter_dren_id');
-        const cisco = document.getElementById('filter_cisco_id');
-        const centre = document.getElementById('filter_centre_correction_id');
-        if (!form || !examen || !dren || !cisco || !centre) {
-            return;
+        function fill(select, items, placeholder, selected) {
+            const keep = selected !== undefined ? String(selected) : String(select.value || '');
+            select.innerHTML = '';
+            const first = document.createElement('option');
+            first.value = '';
+            first.textContent = placeholder;
+            select.appendChild(first);
+            items.forEach(function (item) {
+                const o = document.createElement('option');
+                o.value = String(item.id);
+                o.textContent = item.label;
+                o.selected = keep === String(item.id);
+                select.appendChild(o);
+            });
         }
 
-        examen.addEventListener('change', () => form.submit());
-        dren.addEventListener('change', () => form.submit());
-        cisco.addEventListener('change', () => form.submit());
-        centre.addEventListener('change', () => form.submit());
+        // ---- Boutons « Modifier » : affichent la ligne d'édition (liste complète chargée à l'ouverture) ----
+        document.querySelectorAll('[data-edit]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const row = document.getElementById('edit-' + btn.getAttribute('data-edit'));
+                if (!row) { return; }
+                row.hidden = !row.hidden;
+                if (!row.hidden) {
+                    row.querySelectorAll('select[data-lazy]').forEach(function (sel) {
+                        if (sel.dataset.filled) { return; }
+                        const source = sel.getAttribute('data-lazy') === 'ciscos' ? window.REF.ciscos : window.REF.ccs;
+                        const current = sel.value;
+                        sel.innerHTML = '';
+                        source.forEach(function (item) {
+                            const o = document.createElement('option');
+                            o.value = String(item.id);
+                            o.textContent = item.label;
+                            o.selected = String(item.id) === current;
+                            sel.appendChild(o);
+                        });
+                        sel.dataset.filled = '1';
+                    });
+                }
+            });
+        });
+
+        // ---- Listes en cascade des formulaires d'ajout : DREN > CISCO > centre de correction ----
+        document.querySelectorAll('form[data-cascade]').forEach(function (form) {
+            const dren = form.querySelector('[data-cs="dren"]');
+            const cisco = form.querySelector('[data-cs="cisco"]');
+            const cc = form.querySelector('[data-cs="cc"]');
+            const type = form.getAttribute('data-type');
+
+            function ciscoItems() {
+                return dren && dren.value
+                    ? window.REF.ciscos.filter(function (c) { return String(c.dren_id) === String(dren.value); })
+                    : window.REF.ciscos;
+            }
+            function refreshCiscos(selected) {
+                if (cisco) { fill(cisco, ciscoItems().map(function (c) { return { id: c.id, label: dren && dren.value ? c.nom : c.label }; }), cc ? 'Toutes' : 'Choisir…', selected); }
+            }
+            function refreshCcs(selected) {
+                if (!cc) { return; }
+                let items = window.REF.ccs.filter(function (c) { return c.type_examen === type; });
+                if (cisco && cisco.value) {
+                    items = items.filter(function (c) { return String(c.cisco_id) === String(cisco.value); });
+                } else if (dren && dren.value) {
+                    const ids = ciscoItems().map(function (c) { return String(c.id); });
+                    items = items.filter(function (c) { return ids.indexOf(String(c.cisco_id)) !== -1; });
+                }
+                fill(cc, items.map(function (c) { return { id: c.id, label: cisco && cisco.value ? c.nom : c.label }; }), 'Choisir…', selected);
+            }
+
+            if (dren) { dren.addEventListener('change', function () { refreshCiscos(''); refreshCcs(''); }); }
+            if (cisco) { cisco.addEventListener('change', function () { refreshCcs(''); }); }
+
+            // Valeurs de départ = sélection de navigation en cours.
+            if (dren && form.getAttribute('data-dren') !== '0') { dren.value = form.getAttribute('data-dren'); }
+            refreshCiscos(form.getAttribute('data-cisco') !== '0' ? form.getAttribute('data-cisco') : '');
+            refreshCcs(form.getAttribute('data-cc') && form.getAttribute('data-cc') !== '0' ? form.getAttribute('data-cc') : '');
+        });
     })();
 </script>
 </body>

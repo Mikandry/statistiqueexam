@@ -16,3 +16,25 @@
         font-family: var(--app-font-sans);
     }
 </style>
+{{-- Bouton « retour en haut » : apparaît dès qu'on a défilé, sur toutes les pages longues. --}}
+<style>
+    .ui-to-top { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 42px; height: 42px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, .15); background: #0f172a; color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(15, 23, 42, .25); opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease; }
+    .ui-to-top.is-visible { opacity: 1; pointer-events: auto; transform: none; }
+    .ui-to-top:hover { background: #0f766e; }
+    @media print { .ui-to-top { display: none !important; } }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ui-to-top';
+        btn.setAttribute('aria-label', 'Retour en haut de la page');
+        btn.title = 'Retour en haut';
+        btn.textContent = '↑';
+        btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        document.body.appendChild(btn);
+        function toggle() { btn.classList.toggle('is-visible', window.scrollY > 600); }
+        window.addEventListener('scroll', toggle, { passive: true });
+        toggle();
+    });
+</script>

@@ -200,6 +200,16 @@
                     </span>
                 </a>
 
+                <a class="{{ request()->routeIs('corrections.*') ? $activeItem : $idleItem }}" href="{{ route('corrections.index') }}">
+                    <span class="app-sidebar-icon-wrap bg-amber-500/10 text-amber-400 group-hover:scale-110 group-hover:bg-amber-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Signaler une erreur</span>
+                        <span class="app-sidebar-link-meta">Demande de correction</span>
+                    </span>
+                </a>
+
                 <a class="{{ request()->routeIs('repartition.saisie.recap') ? $activeItem : $idleItem }}" href="{{ route('repartition.saisie.recap') }}">
                     <span class="app-sidebar-icon-wrap bg-blue-500/10 text-blue-400 group-hover:scale-110 group-hover:bg-blue-500/20">
                         <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m4 2v-6m4 6V7M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -464,6 +474,25 @@
                     <span class="app-sidebar-copy-block">
                         <span class="app-sidebar-link-title">Utilisateurs</span>
                         <span class="app-sidebar-link-meta">Accès et rôles</span>
+                    </span>
+                </a>
+
+                @php
+                    try {
+                        $pendingCorrectionsCount = \Illuminate\Support\Facades\Schema::hasTable('correction_requests')
+                            ? \App\Models\CorrectionRequest::query()->where('status', 'pending')->count()
+                            : 0;
+                    } catch (\Throwable $e) {
+                        $pendingCorrectionsCount = 0;
+                    }
+                @endphp
+                <a class="{{ request()->routeIs('admin.anomalies.*') ? $activeItem : $idleItem }}" href="{{ route('admin.anomalies.index') }}">
+                    <span class="app-sidebar-icon-wrap bg-amber-500/10 text-amber-400 group-hover:scale-110 group-hover:bg-amber-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Anomalies{{ $pendingCorrectionsCount > 0 ? ' · '.$pendingCorrectionsCount : '' }}</span>
+                        <span class="app-sidebar-link-meta">Corrections et erreurs</span>
                     </span>
                 </a>
 

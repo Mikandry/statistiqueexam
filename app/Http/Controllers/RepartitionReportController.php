@@ -3306,13 +3306,54 @@ class RepartitionReportController extends Controller
     {
         [$rows, $filters, $annees, $drens] = $this->getFilteredRows($request);
         $dispatchRows = $this->buildDispatchingRows($rows);
+
+        // Filtres propres au dispatching : axe, point de largage, recherche centre/CISCO.
+        $axeFilter = trim((string) $request->query('axe', ''));
+        $pointFilter = trim((string) $request->query('point', ''));
+        $search = trim((string) $request->query('q', ''));
+
+        $axeOptions = $dispatchRows->pluck('axe_dispatching')->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+        if ($axeFilter !== '' && ! $axeOptions->contains($axeFilter)) {
+            $axeFilter = '';
+        }
+        // La liste des points suit l'axe choisi : on ne propose que des points qui existent dans cet axe.
+        $pointOptions = $dispatchRows
+            ->when($axeFilter !== '', fn (Collection $c) => $c->where('axe_dispatching', $axeFilter))
+            ->pluck('point_largage')->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+        if ($pointFilter !== '' && ! $pointOptions->contains($pointFilter)) {
+            $pointFilter = '';
+        }
+
+        if ($axeFilter !== '') {
+            $dispatchRows = $dispatchRows->where('axe_dispatching', $axeFilter);
+        }
+        if ($pointFilter !== '') {
+            $dispatchRows = $dispatchRows->where('point_largage', $pointFilter);
+        }
+        if ($search !== '') {
+            $dispatchRows = $dispatchRows->filter(fn (array $row) => mb_stripos($row['centre_ecrit'].' '.$row['cisco'].' '.$row['dren'], $search) !== false);
+        }
+        $dispatchRows = $dispatchRows->values();
+
         $dispatchingOrder = $this->buildDispatchingPointOrder($request, $dispatchRows);
         $dispatchRows = $this->sortDispatchingRowsByPointOrder($dispatchRows, $dispatchingOrder);
+
+        $settings = GlobalSetting::query()->first();
+        $configured = fn (string $value) => collect(preg_split('/\r\n|\r|\n/', $value) ?: [])
+            ->map(fn ($item) => trim((string) $item))->filter()->unique()->values()->all();
 
         return view('repartition.dispatching-preview', [
             'filters' => $filters,
             'annees' => $annees,
             'drens' => $drens,
+            'axeFilter' => $axeFilter,
+            'pointFilter' => $pointFilter,
+            'search' => $search,
+            'axeOptions' => $axeOptions,
+            'pointOptions' => $pointOptions,
+            'configuredAxes' => $configured((string) ($settings->dispatching_axes ?? '')),
+            'configuredPoints' => $configured((string) ($settings->dispatching_drop_points ?? '')),
+            'canEditDispatch' => (bool) $request->user()?->isAdmin(),
             'dispatchingOrder' => $dispatchingOrder,
             'dispatchingByAxe' => $dispatchRows->groupBy('axe_dispatching'),
             'globalStats' => [
@@ -3343,7 +3384,7 @@ class RepartitionReportController extends Controller
             }
         });
 
-        return redirect()->route('repartition.export.dispatching.preview', $request->only(['annee', 'type_examen', 'dren', 'order_axe']))
+        return redirect()->route('repartition.export.dispatching.preview', $request->only(['annee', 'type_examen', 'dren', 'order_axe', 'axe', 'point', 'q']))
             ->with('success', "Ordre de livraison enregistré pour l'axe « {$data['order_axe']} ».");
     }
 

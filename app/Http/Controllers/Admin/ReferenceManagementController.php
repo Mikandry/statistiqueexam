@@ -11,7 +11,7 @@ use App\Models\Province;
 use App\Models\GlobalSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -22,143 +22,308 @@ class ReferenceManagementController extends Controller
 
     private const TYPE_CEPE = 'CEPE';
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $perPage = 20;
-        $selectedDrenId = (int) request()->integer('filter_dren_id', 0);
-        $selectedCiscoId = (int) request()->integer('filter_cisco_id', 0);
-        $selectedCentreCorrectionId = (int) request()->integer('filter_centre_correction_id', 0);
-        $selectedTypeExamen = strtoupper((string) request()->query('filter_type_examen', self::TYPE_BEPC));
+        $perPage = 15;
+        $selectedProvinceId = (int) $request->integer('filter_province_id', 0);
+        $selectedDrenId = (int) $request->integer('filter_dren_id', 0);
+        $selectedCiscoId = (int) $request->integer('filter_cisco_id', 0);
+        $selectedCentreCorrectionId = (int) $request->integer('filter_centre_correction_id', 0);
+        $selectedTypeExamen = strtoupper((string) $request->query('filter_type_examen', self::TYPE_BEPC));
         if (! in_array($selectedTypeExamen, ['ALL', self::TYPE_BEPC, self::TYPE_CEPE], true)) {
             $selectedTypeExamen = self::TYPE_BEPC;
         }
-        $centreTypeForForms = $selectedTypeExamen === 'ALL' ? self::TYPE_BEPC : $selectedTypeExamen;
+        $search = [
+            'dren' => trim((string) $request->query('q_dren', '')),
+            'cisco' => trim((string) $request->query('q_cisco', '')),
+            'cc' => trim((string) $request->query('q_cc', '')),
+            'ce' => trim((string) $request->query('q_ce', '')),
+        ];
 
         $drens = Dren::query()->orderBy('nom')->get();
         $provinces = Province::query()->orderBy('nom')->get();
         $allCiscos = Cisco::query()->with('dren')->orderBy('nom')->get();
-        $allCentresCorrection = CentreCorrection::query()->with('cisco.dren')->orderBy('nom')->get();
 
-        $selectedCisco = $allCiscos->firstWhere('id', $selectedCiscoId);
-        if ($selectedCiscoId > 0 && ! $selectedCisco) {
-            $selectedCiscoId = 0;
+        // --- Sélection hiérarchique : on remonte toujours vers le haut pour que le fil d'Ariane soit cohérent.
+        $selectedCentreCorrection = $selectedCentreCorrectionId > 0
+            ? CentreCorrection::query()->with('cisco.dren')->find($selectedCentreCorrectionId)
+            : null;
+        if ($selectedCentreCorrection) {
+            if ($selectedCiscoId > 0 && (int) $selectedCentreCorrection->cisco_id !== $selectedCiscoId) {
+                $selectedCentreCorrection = null;
+            } else {
+                $selectedCiscoId = (int) $selectedCentreCorrection->cisco_id;
+            }
         }
-        if ($selectedDrenId > 0 && $selectedCisco && (int) $selectedCisco->dren_id !== $selectedDrenId) {
-            $selectedCiscoId = 0;
-            $selectedCisco = null;
+        $selectedCentreCorrectionId = (int) ($selectedCentreCorrection->id ?? 0);
+
+        $selectedCisco = $selectedCiscoId > 0 ? $allCiscos->firstWhere('id', $selectedCiscoId) : null;
+        if ($selectedCisco) {
+            if ($selectedDrenId > 0 && (int) $selectedCisco->dren_id !== $selectedDrenId) {
+                $selectedCisco = null;
+                $selectedCentreCorrection = null;
+                $selectedCentreCorrectionId = 0;
+            } elseif ($selectedCisco->dren_id) {
+                $selectedDrenId = (int) $selectedCisco->dren_id;
+            }
+        }
+        $selectedCiscoId = (int) ($selectedCisco->id ?? 0);
+
+        $selectedDren = $selectedDrenId > 0 ? $drens->firstWhere('id', $selectedDrenId) : null;
+        if ($selectedDren) {
+            if ($selectedProvinceId > 0 && (int) $selectedDren->province_id !== $selectedProvinceId) {
+                $selectedDren = null;
+                $selectedCisco = null;
+                $selectedCiscoId = 0;
+                $selectedCentreCorrection = null;
+                $selectedCentreCorrectionId = 0;
+            } elseif ($selectedProvinceId === 0) {
+                $selectedProvinceId = (int) ($selectedDren->province_id ?? 0);
+            }
+        }
+        $selectedDrenId = (int) ($selectedDren->id ?? 0);
+        $selectedProvince = $selectedProvinceId > 0 ? $provinces->firstWhere('id', $selectedProvinceId) : null;
+        if ($selectedProvinceId > 0 && ! $selectedProvince) {
+            $selectedProvinceId = 0;
         }
 
-        $filterCiscos = $allCiscos
-            ->filter(fn (Cisco $cisco) => $selectedDrenId <= 0 || (int) $cisco->dren_id === $selectedDrenId)
-            ->values();
-
-        $selectedCentreCorrection = $allCentresCorrection->firstWhere('id', $selectedCentreCorrectionId);
-        if ($selectedCentreCorrectionId > 0 && ! $selectedCentreCorrection) {
-            $selectedCentreCorrectionId = 0;
-            $selectedCentreCorrection = null;
+        // --- Listes paginées de chaque niveau.
+        $drensQuery = Dren::query()->with('provinceRef')->orderBy('nom');
+        if ($selectedProvinceId > 0) {
+            $drensQuery->where('province_id', $selectedProvinceId);
+        } elseif ($selectedProvinceId === -1) {
+            $drensQuery->whereNull('province_id');
         }
-        if ($selectedCiscoId > 0 && $selectedCentreCorrection && (int) $selectedCentreCorrection->cisco_id !== $selectedCiscoId) {
-            $selectedCentreCorrectionId = 0;
-            $selectedCentreCorrection = null;
-        }
-        if ($selectedDrenId > 0 && $selectedCentreCorrection && (int) ($selectedCentreCorrection->cisco->dren_id ?? 0) !== $selectedDrenId) {
-            $selectedCentreCorrectionId = 0;
-            $selectedCentreCorrection = null;
-        }
-
-        $filterCentresCorrection = $allCentresCorrection
-            ->filter(function (CentreCorrection $cc) use ($selectedDrenId, $selectedCiscoId) {
-                $matchesDren = $selectedDrenId <= 0 || (int) ($cc->cisco->dren_id ?? 0) === $selectedDrenId;
-                $matchesCisco = $selectedCiscoId <= 0 || (int) $cc->cisco_id === $selectedCiscoId;
-
-                return $matchesDren && $matchesCisco;
-            })
-            ->values();
-        if ($selectedTypeExamen !== 'ALL') {
-            $filterCentresCorrection = $filterCentresCorrection
-                ->filter(fn (CentreCorrection $cc) => $cc->type_examen === $selectedTypeExamen)
-                ->values();
+        if ($search['dren'] !== '') {
+            $drensQuery->where('nom', 'like', '%'.$search['dren'].'%');
         }
 
         $ciscosQuery = Cisco::query()->with('dren')->orderBy('nom');
-        if ($selectedDrenId > 0) {
-            $ciscosQuery->where('dren_id', $selectedDrenId);
-        }
-        if ($selectedCiscoId > 0) {
-            $ciscosQuery->whereKey($selectedCiscoId);
+        $this->applyGeoScope($ciscosQuery, $selectedProvinceId, $selectedDrenId, 0);
+        if ($search['cisco'] !== '') {
+            $ciscosQuery->where('nom', 'like', '%'.$search['cisco'].'%');
         }
 
         $centresCorrectionQuery = CentreCorrection::query()->with('cisco.dren')->orderBy('nom');
-        if ($selectedDrenId > 0) {
-            $centresCorrectionQuery->whereHas('cisco', fn ($query) => $query->where('dren_id', $selectedDrenId));
-        }
-        if ($selectedCiscoId > 0) {
-            $centresCorrectionQuery->where('cisco_id', $selectedCiscoId);
-        }
-        if ($selectedCentreCorrectionId > 0) {
-            $centresCorrectionQuery->whereKey($selectedCentreCorrectionId);
-        }
+        $centresCorrectionQuery->whereHas('cisco', fn ($q) => $this->applyGeoScope($q, $selectedProvinceId, $selectedDrenId, $selectedCiscoId));
         if ($selectedTypeExamen !== 'ALL') {
             $centresCorrectionQuery->where('type_examen', $selectedTypeExamen);
         }
-         $duplicateCentreCorrectionGroups = $this->buildDuplicateCentreCorrectionGroups();
-        $duplicateCentreEcritGroups = $this->buildDuplicateCentreEcritGroups();
+        if ($search['cc'] !== '') {
+            $centresCorrectionQuery->where('nom', 'like', '%'.$search['cc'].'%');
+        }
 
         $centresEcritQuery = CentreEcrit::query()->with('centreCorrection.cisco.dren')->orderBy('nom');
-        if ($selectedDrenId > 0) {
-            $centresEcritQuery->whereHas('centreCorrection.cisco', fn ($query) => $query->where('dren_id', $selectedDrenId));
-        }
-        if ($selectedCiscoId > 0) {
-            $centresEcritQuery->whereHas('centreCorrection', fn ($query) => $query->where('cisco_id', $selectedCiscoId));
-        }
         if ($selectedCentreCorrectionId > 0) {
             $centresEcritQuery->where('centre_correction_id', $selectedCentreCorrectionId);
+        } else {
+            $centresEcritQuery->whereHas('centreCorrection.cisco', fn ($q) => $this->applyGeoScope($q, $selectedProvinceId, $selectedDrenId, $selectedCiscoId));
         }
         if ($selectedTypeExamen !== 'ALL') {
             $centresEcritQuery->where('type_examen', $selectedTypeExamen);
         }
+        if ($search['ce'] !== '') {
+            $centresEcritQuery->where('nom', 'like', '%'.$search['ce'].'%');
+        }
 
-        $formCiscos = $allCiscos
-            ->filter(fn (Cisco $cisco) => $selectedDrenId <= 0 || (int) $cisco->dren_id === $selectedDrenId)
-            ->values();
-        $formCentresCorrection = $allCentresCorrection
-            ->filter(function (CentreCorrection $cc) use ($selectedDrenId, $selectedCiscoId, $centreTypeForForms) {
-                $matchesDren = $selectedDrenId <= 0 || (int) ($cc->cisco->dren_id ?? 0) === $selectedDrenId;
-                $matchesCisco = $selectedCiscoId <= 0 || (int) $cc->cisco_id === $selectedCiscoId;
-                $matchesType = $cc->type_examen === $centreTypeForForms;
+        $drensPage = $drensQuery->paginate($perPage, ['*'], 'page_drens')->withQueryString();
+        $ciscosPage = $ciscosQuery->paginate($perPage, ['*'], 'page_ciscos')->withQueryString();
+        $centresCorrectionPage = $centresCorrectionQuery->paginate($perPage, ['*'], 'page_centres_correction')->withQueryString();
+        $centresEcritPage = $centresEcritQuery->paginate($perPage, ['*'], 'page_centres_ecrit')->withQueryString();
 
-                return $matchesDren && $matchesCisco && $matchesType;
-            })
-            ->values();
         $settings = $this->getGlobalSettings();
+        $typeFilter = $selectedTypeExamen === 'ALL' ? null : $selectedTypeExamen;
 
         return view('admin.references.index', [
-            'drens' => $drens,
-            'allCiscos' => $allCiscos,
-            'allCentresCorrection' => $allCentresCorrection,
-            'formCiscos' => $formCiscos,
-            'formCentresCorrection' => $formCentresCorrection,
-            'filterCiscos' => $filterCiscos,
-            'filterCentresCorrection' => $filterCentresCorrection,
             'provinces' => $provinces,
-            'drensPage' => Dren::query()->orderBy('nom')->paginate($perPage, ['*'], 'page_drens')->withQueryString(),
-            'ciscosPage' => $ciscosQuery->paginate($perPage, ['*'], 'page_ciscos')->withQueryString(),
-            'centresCorrectionPage' => $centresCorrectionQuery->paginate($perPage, ['*'], 'page_centres_correction')->withQueryString(),
-            'centresEcritPage' => $centresEcritQuery->paginate($perPage, ['*'], 'page_centres_ecrit')->withQueryString(),
+            'provinceStats' => $this->buildProvinceStats($typeFilter),
+            'drens' => $drens,
+            'drensPage' => $drensPage,
+            'ciscosPage' => $ciscosPage,
+            'centresCorrectionPage' => $centresCorrectionPage,
+            'centresEcritPage' => $centresEcritPage,
+            'drenCounts' => $this->countChildrenByDren($drensPage->pluck('id')->all(), $typeFilter),
+            'ciscoCounts' => $this->countChildrenByCisco($ciscosPage->pluck('id')->all(), $typeFilter),
+            'centreCorrectionCounts' => $this->countEcritByCentreCorrection($centresCorrectionPage->pluck('id')->all()),
+            'selectedProvince' => $selectedProvince,
+            'selectedDren' => $selectedDren,
+            'selectedCisco' => $selectedCisco,
+            'selectedCentreCorrection' => $selectedCentreCorrection,
+            'selectedProvinceId' => $selectedProvinceId,
             'selectedDrenId' => $selectedDrenId,
             'selectedCiscoId' => $selectedCiscoId,
             'selectedCentreCorrectionId' => $selectedCentreCorrectionId,
             'selectedTypeExamen' => $selectedTypeExamen,
-            'centreTypeForForms' => $centreTypeForForms,
-            'duplicateCentreCorrectionGroups' => $duplicateCentreCorrectionGroups,
-            'duplicateCentreCorrectionRowsCount' => $duplicateCentreCorrectionGroups->sum(fn (array $group) => $group['count']),
-            'duplicateCentreEcritGroups' => $duplicateCentreEcritGroups,
-            'duplicateCentreEcritRowsCount' => $duplicateCentreEcritGroups->sum(fn (array $group) => $group['count']),
+            'centreTypeForForms' => $selectedTypeExamen === 'ALL' ? self::TYPE_BEPC : $selectedTypeExamen,
+            'search' => $search,
+            'totals' => [
+                'provinces' => $provinces->count(),
+                'drens' => $drens->count(),
+                'ciscos' => $allCiscos->count(),
+                'centres_correction' => CentreCorrection::query()->when($typeFilter, fn ($q) => $q->where('type_examen', $typeFilter))->count(),
+                'centres_ecrit' => CentreEcrit::query()->when($typeFilter, fn ($q) => $q->where('type_examen', $typeFilter))->count(),
+            ],
+            // Données pour les listes déroulantes en cascade (DREN > CISCO > centre) : évite des milliers d'<option> dans le HTML.
+            'ciscoOptions' => $allCiscos->map(fn (Cisco $c) => [
+                'id' => $c->id,
+                'dren_id' => $c->dren_id,
+                'nom' => $c->nom,
+                'label' => ($c->dren->nom ?? '-').' / '.$c->nom,
+            ])->values(),
+            'centreCorrectionOptions' => CentreCorrection::query()->with('cisco.dren')->orderBy('nom')->get()
+                ->map(fn (CentreCorrection $cc) => [
+                    'id' => $cc->id,
+                    'cisco_id' => $cc->cisco_id,
+                    'type_examen' => $cc->type_examen,
+                    'nom' => $cc->nom,
+                    'label' => ($cc->cisco->dren->nom ?? '-').' / '.($cc->cisco->nom ?? '-').' / '.$cc->nom.' ('.$cc->type_examen.')',
+                ])->values(),
             'dispatchingAxes' => $this->parseConfiguredList((string) ($settings->dispatching_axes ?? '')),
             'dispatchingDropPoints' => $this->parseConfiguredList((string) ($settings->dispatching_drop_points ?? '')),
         ]);
     }
-     public function updateDuplicateCentreCorrectionName(Request $request, CentreCorrection $centreCorrection): RedirectResponse
+
+    /**
+     * Restreint une requête sur `ciscos` à une province / DREN / CISCO.
+     * $provinceId = -1 désigne les entrées historiques sans province.
+     */
+    private function applyGeoScope($query, int $provinceId, int $drenId, int $ciscoId): void
+    {
+        if ($ciscoId > 0) {
+            $query->whereKey($ciscoId);
+
+            return;
+        }
+        if ($drenId > 0) {
+            $query->where('dren_id', $drenId);
+
+            return;
+        }
+        if ($provinceId > 0) {
+            $query->where(function ($w) use ($provinceId) {
+                $w->whereHas('dren', fn ($d) => $d->where('province_id', $provinceId))
+                    ->orWhere(fn ($x) => $x->whereNull('dren_id')->where('province_id', $provinceId));
+            });
+        } elseif ($provinceId === -1) {
+            $query->where(function ($w) {
+                $w->whereHas('dren', fn ($d) => $d->whereNull('province_id'))
+                    ->orWhere(fn ($x) => $x->whereNull('dren_id')->whereNull('province_id'));
+            });
+        }
+    }
+
+    /** @return array<int,array{drens:int,ciscos:int,centres_correction:int,centres_ecrit:int}> clé 0 = sans province */
+    private function buildProvinceStats(?string $type): array
+    {
+        $pid = 'COALESCE(d.province_id, cs.province_id)';
+        $stats = [];
+        $touch = function (int $id) use (&$stats) {
+            $stats[$id] ??= ['drens' => 0, 'ciscos' => 0, 'centres_correction' => 0, 'centres_ecrit' => 0];
+        };
+
+        foreach (DB::table('drens')->selectRaw('COALESCE(province_id, 0) as pid, COUNT(*) as n')->groupByRaw('COALESCE(province_id, 0)')->get() as $row) {
+            $touch((int) $row->pid);
+            $stats[(int) $row->pid]['drens'] = (int) $row->n;
+        }
+
+        foreach (DB::table('ciscos as cs')->leftJoin('drens as d', 'd.id', '=', 'cs.dren_id')
+            ->selectRaw("COALESCE($pid, 0) as pid, COUNT(*) as n")->groupByRaw("COALESCE($pid, 0)")->get() as $row) {
+            $touch((int) $row->pid);
+            $stats[(int) $row->pid]['ciscos'] = (int) $row->n;
+        }
+
+        $cc = DB::table('centre_corrections as cc')
+            ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->leftJoin('drens as d', 'd.id', '=', 'cs.dren_id')
+            ->when($type, fn ($q) => $q->where('cc.type_examen', $type))
+            ->selectRaw("COALESCE($pid, 0) as pid, COUNT(*) as n")->groupByRaw("COALESCE($pid, 0)")->get();
+        foreach ($cc as $row) {
+            $touch((int) $row->pid);
+            $stats[(int) $row->pid]['centres_correction'] = (int) $row->n;
+        }
+
+        $ce = DB::table('centre_ecrits as ce')
+            ->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
+            ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->leftJoin('drens as d', 'd.id', '=', 'cs.dren_id')
+            ->when($type, fn ($q) => $q->where('ce.type_examen', $type))
+            ->selectRaw("COALESCE($pid, 0) as pid, COUNT(*) as n")->groupByRaw("COALESCE($pid, 0)")->get();
+        foreach ($ce as $row) {
+            $touch((int) $row->pid);
+            $stats[(int) $row->pid]['centres_ecrit'] = (int) $row->n;
+        }
+
+        return $stats;
+    }
+
+    /** @return array<int,array{ciscos:int,centres_correction:int,centres_ecrit:int}> */
+    private function countChildrenByDren(array $drenIds, ?string $type): array
+    {
+        $out = [];
+        foreach ($drenIds as $id) {
+            $out[(int) $id] = ['ciscos' => 0, 'centres_correction' => 0, 'centres_ecrit' => 0];
+        }
+        if ($drenIds === []) {
+            return $out;
+        }
+
+        foreach (DB::table('ciscos')->whereIn('dren_id', $drenIds)->selectRaw('dren_id, COUNT(*) as n')->groupBy('dren_id')->get() as $row) {
+            $out[(int) $row->dren_id]['ciscos'] = (int) $row->n;
+        }
+        foreach (DB::table('centre_corrections as cc')->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->whereIn('cs.dren_id', $drenIds)->when($type, fn ($q) => $q->where('cc.type_examen', $type))
+            ->selectRaw('cs.dren_id as dren_id, COUNT(*) as n')->groupBy('cs.dren_id')->get() as $row) {
+            $out[(int) $row->dren_id]['centres_correction'] = (int) $row->n;
+        }
+        foreach (DB::table('centre_ecrits as ce')->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
+            ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->whereIn('cs.dren_id', $drenIds)->when($type, fn ($q) => $q->where('ce.type_examen', $type))
+            ->selectRaw('cs.dren_id as dren_id, COUNT(*) as n')->groupBy('cs.dren_id')->get() as $row) {
+            $out[(int) $row->dren_id]['centres_ecrit'] = (int) $row->n;
+        }
+
+        return $out;
+    }
+
+    /** @return array<int,array{centres_correction:int,centres_ecrit:int}> */
+    private function countChildrenByCisco(array $ciscoIds, ?string $type): array
+    {
+        $out = [];
+        foreach ($ciscoIds as $id) {
+            $out[(int) $id] = ['centres_correction' => 0, 'centres_ecrit' => 0];
+        }
+        if ($ciscoIds === []) {
+            return $out;
+        }
+
+        foreach (DB::table('centre_corrections as cc')->whereIn('cc.cisco_id', $ciscoIds)
+            ->when($type, fn ($q) => $q->where('cc.type_examen', $type))
+            ->selectRaw('cc.cisco_id as cisco_id, COUNT(*) as n')->groupBy('cc.cisco_id')->get() as $row) {
+            $out[(int) $row->cisco_id]['centres_correction'] = (int) $row->n;
+        }
+        foreach (DB::table('centre_ecrits as ce')->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
+            ->whereIn('cc.cisco_id', $ciscoIds)->when($type, fn ($q) => $q->where('ce.type_examen', $type))
+            ->selectRaw('cc.cisco_id as cisco_id, COUNT(*) as n')->groupBy('cc.cisco_id')->get() as $row) {
+            $out[(int) $row->cisco_id]['centres_ecrit'] = (int) $row->n;
+        }
+
+        return $out;
+    }
+
+    /** @return array<int,int> centre_correction_id => nombre de centres d'écrit */
+    private function countEcritByCentreCorrection(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('centre_ecrits')->whereIn('centre_correction_id', $ids)
+            ->selectRaw('centre_correction_id, COUNT(*) as n')->groupBy('centre_correction_id')->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->centre_correction_id => (int) $row->n])
+            ->all();
+    }
+
+    public function updateDuplicateCentreCorrectionName(Request $request, CentreCorrection $centreCorrection): RedirectResponse
     {
         $validated = $request->validate([
             'nom' => [
@@ -185,10 +350,37 @@ class ReferenceManagementController extends Controller
             'type_examen' => $centreCorrection->type_examen,
         ]);
 
-        return redirect()
-            ->route('admin.references.index', $request->query())
-            ->withFragment('zone-doublons-centres')
-            ->with('status', 'Nom du centre de correction modifié.');
+        return back()->with('status', 'Nom du centre de correction modifié.');
+    }
+
+    public function updateDuplicateCentreEcritName(Request $request, CentreEcrit $centreEcrit): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nom' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('centre_ecrits', 'nom')
+                    ->where(fn ($query) => $query
+                        ->where('centre_correction_id', $centreEcrit->centre_correction_id)
+                        ->where('type_examen', $centreEcrit->type_examen))
+                    ->ignore($centreEcrit->id),
+            ],
+        ]);
+
+        $previousName = $centreEcrit->nom;
+        $centreEcrit->update([
+            'nom' => trim((string) $validated['nom']),
+        ]);
+
+        AuditLog::record($request, 'admin_renommage_doublon_centre_ecrit', [
+            'centre_ecrit_id' => (int) $centreEcrit->id,
+            'ancien_nom' => $previousName,
+            'nouveau_nom' => $centreEcrit->nom,
+            'type_examen' => $centreEcrit->type_examen,
+        ]);
+
+        return back()->with('status', 'Nom du centre d\'écrit modifié.');
     }
 
     public function storeDren(Request $request): RedirectResponse
@@ -524,82 +716,6 @@ class ReferenceManagementController extends Controller
         $this->getGlobalSettings()->update([
             $field => $normalized,
         ]);
-    }
-     private function buildDuplicateCentreEcritGroups(): Collection
-    {
-        return CentreEcrit::query()
-            ->with('centreCorrection.cisco.dren')
-            ->orderBy('type_examen')
-            ->orderBy('nom')
-            ->get()
-            ->groupBy(fn (CentreEcrit $centre) => ($centre->type_examen ?? '').'|'.$this->normalizeCentreEcritName($centre->nom))
-            ->filter(fn (Collection $centres) => $centres->count() > 1)
-            ->map(function (Collection $centres) {
-                $first = $centres->first();
-
-                return [
-                    'nom' => (string) $first->nom,
-                    'type_examen' => (string) ($first->type_examen ?? ''),
-                    'count' => $centres->count(),
-                    'centres' => $centres
-                        ->sortBy([
-                            fn (CentreEcrit $centre) => $centre->centreCorrection->cisco->dren->nom ?? '',
-                            fn (CentreEcrit $centre) => $centre->centreCorrection->cisco->nom ?? '',
-                            fn (CentreEcrit $centre) => $centre->centreCorrection->nom ?? '',
-                        ])
-                        ->values(),
-                ];
-            })
-            ->sortBy([
-                fn (array $group) => $group['type_examen'],
-                fn (array $group) => $this->normalizeCentreEcritName($group['nom']),
-            ])
-            ->values();
-    }
-
-    private function buildDuplicateCentreCorrectionGroups(): Collection
-    {
-        return CentreCorrection::query()
-            ->with('cisco.dren')
-            ->orderBy('type_examen')
-            ->orderBy('nom')
-            ->get()
-            ->groupBy(fn (CentreCorrection $centre) => ($centre->type_examen ?? '').'|'.$this->normalizeCentreName($centre->nom))
-            ->filter(fn (Collection $centres) => $centres->count() > 1)
-            ->map(function (Collection $centres) {
-                $first = $centres->first();
-
-                return [
-                    'nom' => (string) $first->nom,
-                    'type_examen' => (string) ($first->type_examen ?? ''),
-                    'count' => $centres->count(),
-                    'centres' => $centres
-                        ->sortBy([
-                            fn (CentreCorrection $centre) => $centre->cisco->dren->nom ?? '',
-                            fn (CentreCorrection $centre) => $centre->cisco->nom ?? '',
-                        ])
-                        ->values(),
-                ];
-            })
-            ->sortBy([
-                fn (array $group) => $group['type_examen'],
-                fn (array $group) => $this->normalizeCentreName($group['nom']),
-            ])
-            ->values();
-    }
-
-    private function normalizeCentreEcritName(string $name): string
-    {
-        return $this->normalizeCentreName($name);
-    }
-
-    private function normalizeCentreName(string $name): string
-    {
-        $normalized = preg_replace('/\s+/', ' ', trim($name)) ?? trim($name);
-
-        return function_exists('mb_strtolower')
-            ? mb_strtolower($normalized)
-            : strtolower($normalized);
     }
 
     private function parseSpecialCandidates(string $value, array $sallesDisponibles): array

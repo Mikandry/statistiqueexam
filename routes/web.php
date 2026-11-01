@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\AnomalyController;
 use App\Http\Controllers\Admin\StatisticController;
+use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ReferenceManagementController;
 use App\Http\Controllers\Admin\UserManagementController;
@@ -73,6 +75,11 @@ Route::middleware(['auth', 'nonlogistique'])->group(function () {
         ->name('bepc.repartition.create');
     Route::post('/bepc/repartition', [BepcRepartitionController::class, 'store'])
         ->name('bepc.repartition.store');
+    // Demande de correction envoyée à l'administrateur (effectif, point de largage, axe, centre à effacer).
+    Route::get('/corrections', [CorrectionRequestController::class, 'index'])
+        ->name('corrections.index');
+    Route::post('/corrections', [CorrectionRequestController::class, 'store'])
+        ->name('corrections.store');
     Route::get('/repartition/livre/preview', [RepartitionReportController::class, 'livrePreview'])
         ->name('repartition.livre.preview');
     Route::get('/repartition/livre/pe-ge', [RepartitionReportController::class, 'livrePeGe'])
@@ -644,6 +651,20 @@ Route::middleware(['auth', 'admin'])->group(function () {
         ->name('admin.statistics.settings.general');
     Route::delete('/admin/statistics/centre/{centreEcritId}', [StatisticController::class, 'destroyCentre'])
         ->name('admin.statistics.destroy-centre');
+    Route::put('/admin/centres-ecrit/{centreEcrit}/dispatching', [StatisticController::class, 'updateCentreDispatch'])
+        ->name('admin.centres-ecrit.dispatching.update');
+
+    // Centre de contrôle : demandes de correction, anomalies, doublons, historique.
+    Route::get('/admin/anomalies', [AnomalyController::class, 'index'])
+        ->name('admin.anomalies.index');
+    Route::post('/admin/anomalies/demandes/{correction}/accepter', [AnomalyController::class, 'approve'])
+        ->name('admin.anomalies.approve');
+    Route::post('/admin/anomalies/demandes/{correction}/refuser', [AnomalyController::class, 'reject'])
+        ->name('admin.anomalies.reject');
+    Route::put('/admin/references/centres-correction/{centreCorrection}/nom-doublon', [ReferenceManagementController::class, 'updateDuplicateCentreCorrectionName'])
+        ->name('admin.references.centres-correction.duplicate-name.update');
+    Route::put('/admin/references/centres-ecrit/{centreEcrit}/nom-doublon', [ReferenceManagementController::class, 'updateDuplicateCentreEcritName'])
+        ->name('admin.references.centres-ecrit.duplicate-name.update');
 
     Route::get('/admin/references', [ReferenceManagementController::class, 'index'])
         ->name('admin.references.index');
