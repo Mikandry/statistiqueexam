@@ -108,6 +108,12 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
+                        <a class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-teal-800" href="{{ route('reports.index') }}">
+                            Centre des rapports (PDF · Word · Excel)
+                        </a>
+                        <a class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-teal-800" href="{{ route('reports.dashboard') }}">
+                            Tableau de bord interactif
+                        </a>
                         <a class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-slate-800 hover:-translate-y-0.5" href="{{ route('bepc.repartition.create') }}">
                             <i class="fas fa-plus-circle text-slate-400"></i> Saisie
                         </a>

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AnomalyController;
+use App\Http\Controllers\Admin\ReportDataController;
+use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\Admin\StatisticController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Admin\AuditLogController;
@@ -80,6 +82,17 @@ Route::middleware(['auth', 'nonlogistique'])->group(function () {
         ->name('corrections.index');
     Route::post('/corrections', [CorrectionRequestController::class, 'store'])
         ->name('corrections.store');
+
+    // Centre des rapports : toutes les sorties (aperçu, PDF, Word, Excel, CSV) et le tableau de bord interactif.
+    Route::get('/rapports', [ReportCenterController::class, 'index'])->name('reports.index');
+    Route::get('/rapports/configurer', [ReportCenterController::class, 'configure'])->name('reports.configure');
+    Route::post('/rapports/modeles', [ReportCenterController::class, 'storeTemplate'])->name('reports.templates.store');
+    Route::delete('/rapports/modeles/{template}', [ReportCenterController::class, 'destroyTemplate'])->name('reports.templates.destroy');
+    Route::get('/rapports/tableau-de-bord', [ReportCenterController::class, 'dashboard'])->name('reports.dashboard');
+    Route::get('/rapports/tableau-de-bord/hors-ligne', [ReportCenterController::class, 'dashboardOffline'])->name('reports.dashboard.offline');
+    Route::get('/rapports/generer/{output}/{format}', [ReportCenterController::class, 'generate'])
+        ->where('output', '[a-z_]+')->where('format', 'html|pdf|docx|xlsx|csv')
+        ->name('reports.generate');
     Route::get('/repartition/livre/preview', [RepartitionReportController::class, 'livrePreview'])
         ->name('repartition.livre.preview');
     Route::get('/repartition/livre/pe-ge', [RepartitionReportController::class, 'livrePeGe'])
@@ -657,6 +670,19 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Centre de contrôle : demandes de correction, anomalies, doublons, historique.
     Route::get('/admin/anomalies', [AnomalyController::class, 'index'])
         ->name('admin.anomalies.index');
+
+    // Données de comparaison des rapports (N-1, import, rapprochement des noms, sexe).
+    Route::get('/rapports/donnees-precedentes', [ReportDataController::class, 'index'])->name('reports.previous.index');
+    Route::post('/rapports/donnees-precedentes/totaux', [ReportDataController::class, 'storeTotals'])->name('reports.previous.totals.store');
+    Route::delete('/rapports/donnees-precedentes/totaux/{id}', [ReportDataController::class, 'destroyTotals'])->whereNumber('id')->name('reports.previous.totals.destroy');
+    Route::get('/rapports/donnees-precedentes/modele', [ReportDataController::class, 'template'])->name('reports.previous.template');
+    Route::post('/rapports/donnees-precedentes/import', [ReportDataController::class, 'uploadImport'])->name('reports.previous.import.upload');
+    Route::get('/rapports/donnees-precedentes/import/{token}', [ReportDataController::class, 'previewImport'])->name('reports.previous.import.preview');
+    Route::post('/rapports/donnees-precedentes/import/{token}', [ReportDataController::class, 'confirmImport'])->name('reports.previous.import.confirm');
+    Route::delete('/rapports/donnees-precedentes/import', [ReportDataController::class, 'destroyImport'])->name('reports.previous.import.destroy');
+    Route::post('/rapports/donnees-precedentes/rapprochement', [ReportDataController::class, 'applyMatch'])->name('reports.previous.match.apply');
+    Route::post('/rapports/donnees-precedentes/sexe', [ReportDataController::class, 'storeSex'])->name('reports.previous.sex.store');
+    Route::delete('/rapports/donnees-precedentes/sexe/{id}', [ReportDataController::class, 'destroySex'])->whereNumber('id')->name('reports.previous.sex.destroy');
     Route::post('/admin/anomalies/demandes/{correction}/accepter', [AnomalyController::class, 'approve'])
         ->name('admin.anomalies.approve');
     Route::post('/admin/anomalies/demandes/{correction}/refuser', [AnomalyController::class, 'reject'])

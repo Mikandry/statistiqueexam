@@ -200,6 +200,16 @@
                     </span>
                 </a>
 
+                <a class="{{ request()->routeIs('reports.*') ? $activeItem : $idleItem }}" href="{{ route('reports.index') }}">
+                    <span class="app-sidebar-icon-wrap bg-teal-500/10 text-teal-400 group-hover:scale-110 group-hover:bg-teal-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Centre des rapports</span>
+                        <span class="app-sidebar-link-meta">PDF, Word, Excel, tableau de bord</span>
+                    </span>
+                </a>
+
                 <a class="{{ request()->routeIs('corrections.*') ? $activeItem : $idleItem }}" href="{{ route('corrections.index') }}">
                     <span class="app-sidebar-icon-wrap bg-amber-500/10 text-amber-400 group-hover:scale-110 group-hover:bg-amber-500/20">
                         <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>

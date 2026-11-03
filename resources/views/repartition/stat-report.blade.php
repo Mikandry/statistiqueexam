@@ -591,6 +591,9 @@
                     </div>
 
                     <div class="no-print flex flex-wrap items-center gap-2">
+                        <a class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-teal-800" href="{{ route('reports.index') }}">
+                            Nouveau : Centre des rapports
+                        </a>
                         <a class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-200 transition-all hover:bg-slate-800" href="{{ route('repartition.dashboard', ['annee' => $filters['annee_n'], 'type_examen' => $filters['type_examen'], 'dren' => $filters['dren'], 'cisco' => $filters['cisco']]) }}">
                             Retour Dashboard
                         </a>
