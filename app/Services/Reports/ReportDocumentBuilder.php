@@ -170,6 +170,31 @@ class ReportDocumentBuilder
         );
     }
 
+    private function sectionProgrammes(array $d, array $c): array
+    {
+        $p = $d['programmes'];
+        if ($d['type'] !== 'BEPC' || ! $p['has']) {
+            return [];
+        }
+
+        return array_merge(
+            [['type' => 'heading', 'level' => 1, 'text' => 'Répartition par programme, option et langue']],
+            $this->tableBlocks('programmes', $c, 'Par programme', [
+                $this->col('label', 'Programme', 'text', 'left', 5),
+                $this->col('n', 'Candidats', 'int', 'right', 2),
+                $this->col('part', 'Part', 'pct', 'right', 1),
+            ], $p['by_programme']),
+            $this->tableBlocks('programmes_detail', $c, 'Détail par option et langue', [
+                $this->col('programme', 'Programme', 'text', 'left', 1),
+                $this->col('option', 'Option', 'text', 'left', 1),
+                $this->col('label', 'Langue / catégorie', 'text', 'left', 4),
+                $this->col('n', 'Candidats', 'int', 'right', 2),
+                $this->col('part', 'Part', 'pct', 'right', 1),
+            ], $p['detail']),
+            $this->chartBlocks('programmes', $c, 'Candidats par programme et option', array_column($p['detail'], 'full'), [['name' => 'Candidats', 'values' => array_column($p['detail'], 'n')]])
+        );
+    }
+
     private function sectionLangues(array $d, array $c): array
     {
         if ($d['type'] !== 'BEPC' || $d['langues'] === []) {

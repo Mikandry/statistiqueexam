@@ -67,12 +67,13 @@
     }
 
     function totals(rows) {
-        var t = { n: 0, s: 0, h: 0, x: 0, ce: rows.length, cc: {}, ci: {}, dr: {}, l: {}, ht: {} };
+        var t = { n: 0, s: 0, h: 0, x: 0, ce: rows.length, cc: {}, ci: {}, dr: {}, l: {}, ht: {}, pg: {} };
         rows.forEach(function (c) {
             t.n += c.n; t.s += c.s; t.h += c.h; t.x += (c.x || 0);
             t.cc[c.d + '|' + c.c + '|' + c.cc] = 1; t.ci[c.d + '|' + c.c] = 1; t.dr[c.d] = 1;
             keys(c.l).forEach(function (k) { t.l[k] = (t.l[k] || 0) + c.l[k]; });
             keys(c.ht).forEach(function (k) { t.ht[k] = (t.ht[k] || 0) + c.ht[k]; });
+            keys(c.pg).forEach(function (k) { t.pg[k] = (t.pg[k] || 0) + c.pg[k]; });
         });
         return t;
     }
@@ -191,6 +192,7 @@
             ['Handicap', fmt(t.h), p && p.h != null ? delta(t.h, p.h) : null]
         ];
         if (META.type === 'BEPC') { items.push(['Inaptes EPS', fmt(t.x), p && p.x != null ? delta(t.x, p.x) : null]); }
+        keys(t.pg).sort().forEach(function (k) { items.push(['Programme ' + k, fmt(t.pg[k]), null]); });
         items.push(['Candidats / salle', t.s ? fmt1(t.n / t.s) : '—', null]);
         $('kpis').innerHTML = items.map(function (it) {
             var d = it[2];

@@ -33,7 +33,7 @@
 <body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-900">
 @php
     $level = (string) request()->query('level', '');
-    if (! in_array($level, ['dren', 'cisco', 'cc', 'ce', 'dispatch'], true)) {
+    if (! in_array($level, ['dren', 'cisco', 'cc', 'ce', 'dispatch', 'inscription'], true)) {
         $level = $selectedCentreCorrectionId > 0 ? 'ce' : ($selectedCiscoId > 0 ? 'cc' : ($selectedDrenId > 0 ? 'cisco' : 'dren'));
     }
 
@@ -180,6 +180,7 @@
                     <a class="ui-tab {{ $level === 'cc' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'cc']) }}">4 · Centres de correction ({{ number_format($centresCorrectionPage->total(), 0, ',', ' ') }})</a>
                     <a class="ui-tab {{ $level === 'ce' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'ce']) }}">5 · Centres d'écrit ({{ number_format($centresEcritPage->total(), 0, ',', ' ') }})</a>
                     <a class="ui-tab {{ $level === 'dispatch' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'dispatch']) }}">Axes et points de largage</a>
+                    <a class="ui-tab {{ $level === 'inscription' ? 'is-active' : '' }}" href="{{ $ref(['level' => 'inscription']) }}">Inscriptions BEPC (PS / PE)</a>
                 </div>
 
                 {{-- ---------------- DREN ---------------- --}}
@@ -536,6 +537,102 @@
                     </div>
                 @endif
 
+                {{-- ---------------- INSCRIPTIONS BEPC : PROGRAMMES PS / PE ---------------- --}}
+                @if($level === 'inscription')
+                    @php $langueChoices = ['Allemand', 'Espagnol', 'Anglais']; @endphp
+                    <form method="POST" action="{{ route('admin.references.inscription.update') }}" class="ui-page" id="inscriptionForm">
+                        @csrf
+                        @method('PUT')
+                        <div class="ui-card">
+                            <div class="ui-card-h">
+                                <div>
+                                    <h2>Saisie BEPC par programme</h2>
+                                    <small>Définit les champs affichés dans la saisie, pour chaque salle. Le total de la salle est la somme de ces champs.</small>
+                                </div>
+                            </div>
+                            <div class="ui-card-b pad" style="display:flex; flex-direction:column; gap:12px">
+                                <label class="ui-check"><input type="checkbox" name="enabled" value="1" {{ $inscriptionConfig['enabled'] ? 'checked' : '' }}>
+                                    <span><b>Activer la saisie détaillée par programme</b> (sinon, un seul total par salle comme avant)</span></label>
+                                <label class="ui-check"><input type="checkbox" name="pe_anglais_obligatoire" value="1" {{ $inscriptionConfig['pe_anglais_obligatoire'] ? 'checked' : '' }}>
+                                    <span><b>Anglais obligatoire pour le programme PE</b> : un seul champ PE (au lieu de « avec » et « sans » anglais)</span></label>
+                                <div class="ui-filter" style="padding:0">
+                                    @foreach($inscriptionConfig['programmes'] as $code => $label)
+                                        <label class="ui-field" style="min-width:220px"><span>Libellé du programme {{ $code }}</span>
+                                            <input class="ui-input" name="programmes[{{ $code }}]" value="{{ $label }}" maxlength="80"></label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ui-card">
+                            <div class="ui-card-h">
+                                <div>
+                                    <h2>Champs de saisie par salle</h2>
+                                    <small>Programme PS : option A (avec une langue) ou option B (sans langue). Programme PE : pas d'option, anglais avec ou sans. L'ordre ci-dessous est celui du formulaire.</small>
+                                </div>
+                                <button type="button" class="ui-btn accent sm" id="addCategory">+ Ajouter un champ</button>
+                            </div>
+                            <datalist id="langueList">@foreach($langueChoices as $l)<option value="{{ $l }}">@endforeach</datalist>
+                            <div class="ui-table-wrap">
+                                <table class="ui-table" id="categoryTable">
+                                    <thead><tr><th style="width:84px">Ordre</th><th>Programme</th><th>Option</th><th>Langue</th><th>Intitulé affiché</th><th>Actif</th><th>Saisies</th><th>Supprimer</th></tr></thead>
+                                    <tbody>
+                                    @foreach($inscriptionConfig['categories'] as $i => $cat)
+                                        @php $used = $inscriptionUsage[$cat['code']] ?? 0; @endphp
+                                        <tr data-cat-row>
+                                            <td>
+                                                <input type="hidden" name="categories[{{ $i }}][code]" value="{{ $cat['code'] }}">
+                                                <button type="button" class="ui-btn ghost sm" data-move="-1" title="Monter">↑</button>
+                                                <button type="button" class="ui-btn ghost sm" data-move="1" title="Descendre">↓</button>
+                                            </td>
+                                            <td><input class="ui-input sm" style="width:80px" name="categories[{{ $i }}][programme]" value="{{ $cat['programme'] }}" maxlength="12"></td>
+                                            <td><input class="ui-input sm" style="width:70px" name="categories[{{ $i }}][option]" value="{{ $cat['option'] }}" maxlength="12" placeholder="A / B"></td>
+                                            <td><input class="ui-input sm" style="width:130px" list="langueList" name="categories[{{ $i }}][langue]" value="{{ $cat['langue'] }}" maxlength="40" placeholder="(aucune)"></td>
+                                            <td><input class="ui-input sm" style="min-width:200px" name="categories[{{ $i }}][label]" value="{{ $cat['label'] }}" maxlength="80" required></td>
+                                            <td><input type="checkbox" name="categories[{{ $i }}][active]" value="1" {{ $cat['active'] ? 'checked' : '' }}></td>
+                                            <td class="num">{{ $used > 0 ? number_format($used, 0, ',', ' ').' salle(s)' : '—' }}</td>
+                                            <td>
+                                                @if($used > 0)
+                                                    <span class="ui-muted ui-sm" title="Des données existent : la catégorie sera seulement désactivée">désactiver</span>
+                                                @else
+                                                    <input type="checkbox" name="categories[{{ $i }}][remove]" value="1">
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="ui-card-b pad ui-row">
+                                <button type="submit" class="ui-btn accent">Enregistrer la configuration</button>
+                                <span class="ui-muted ui-sm">Une catégorie qui contient déjà des saisies ne peut pas être supprimée, seulement désactivée.</span>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="ui-card">
+                        <div class="ui-card-h"><h2>Aperçu du formulaire de saisie</h2><small>Ce que verront les agents, pour chaque salle</small></div>
+                        <div class="ui-card-b pad">
+                            @if(! $inscriptionConfig['enabled'])
+                                <div class="ui-note info">Saisie détaillée désactivée : un seul champ « Total candidats » par salle.</div>
+                            @else
+                                <div class="ui-grid c2">
+                                    @foreach($inscriptionPreview as $group)
+                                        <div class="ui-card" style="box-shadow:none">
+                                            <div class="ui-card-h"><h2>{{ $group['title'] }}</h2></div>
+                                            <div class="ui-card-b pad">
+                                                @foreach($group['items'] as $item)
+                                                    <div class="ui-kv"><span>@if($item['option'] !== '')<span class="ui-badge violet">Option {{ $item['option'] }}</span> @endif{{ $item['label'] }}</span><b>0</b></div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 {{-- ---------------- AXES ET POINTS DE LARGAGE ---------------- --}}
                 @if($level === 'dispatch')
                     <div class="ui-split">
@@ -597,6 +694,34 @@
     };
 
     (function () {
+        // ---- Inscriptions BEPC : ajouter une ligne, monter / descendre ----
+        const catBody = document.querySelector('#categoryTable tbody');
+        if (catBody) {
+            let nextIndex = Date.now();
+            document.getElementById('addCategory').addEventListener('click', function () {
+                const i = nextIndex++;
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-cat-row', '');
+                tr.innerHTML = '<td><input type="hidden" name="categories[' + i + '][code]" value="">'
+                    + '<button type="button" class="ui-btn ghost sm" data-move="-1">↑</button> <button type="button" class="ui-btn ghost sm" data-move="1">↓</button></td>'
+                    + '<td><input class="ui-input sm" style="width:80px" name="categories[' + i + '][programme]" maxlength="12" placeholder="PS / PE"></td>'
+                    + '<td><input class="ui-input sm" style="width:70px" name="categories[' + i + '][option]" maxlength="12" placeholder="A / B"></td>'
+                    + '<td><input class="ui-input sm" style="width:130px" list="langueList" name="categories[' + i + '][langue]" maxlength="40" placeholder="(aucune)"></td>'
+                    + '<td><input class="ui-input sm" style="min-width:200px" name="categories[' + i + '][label]" maxlength="80" required></td>'
+                    + '<td><input type="checkbox" name="categories[' + i + '][active]" value="1" checked></td>'
+                    + '<td class="num">—</td>'
+                    + '<td><input type="checkbox" name="categories[' + i + '][remove]" value="1"></td>';
+                catBody.appendChild(tr);
+            });
+            catBody.addEventListener('click', function (e) {
+                const btn = e.target.closest('[data-move]');
+                if (!btn) { return; }
+                const row = btn.closest('tr');
+                const dir = parseInt(btn.getAttribute('data-move'), 10);
+                if (dir < 0 && row.previousElementSibling) { catBody.insertBefore(row, row.previousElementSibling); }
+                if (dir > 0 && row.nextElementSibling) { catBody.insertBefore(row.nextElementSibling, row); }
+            });
+        }
         function fill(select, items, placeholder, selected) {
             const keep = selected !== undefined ? String(selected) : String(select.value || '');
             select.innerHTML = '';

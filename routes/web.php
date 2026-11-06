@@ -687,6 +687,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
         ->name('admin.anomalies.approve');
     Route::post('/admin/anomalies/demandes/{correction}/refuser', [AnomalyController::class, 'reject'])
         ->name('admin.anomalies.reject');
+    Route::put('/admin/references/inscription-bepc', [ReferenceManagementController::class, 'updateInscription'])
+        ->name('admin.references.inscription.update');
     Route::put('/admin/references/centres-correction/{centreCorrection}/nom-doublon', [ReferenceManagementController::class, 'updateDuplicateCentreCorrectionName'])
         ->name('admin.references.centres-correction.duplicate-name.update');
     Route::put('/admin/references/centres-ecrit/{centreEcrit}/nom-doublon', [ReferenceManagementController::class, 'updateDuplicateCentreEcritName'])

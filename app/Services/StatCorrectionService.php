@@ -107,6 +107,13 @@ class StatCorrectionService
 
         $deleted = $query->delete();
 
+        // Le détail par programme (PS / PE) disparaît avec la saisie du centre.
+        $categories = DB::table('repartition_salle_categories')->where('centre_ecrit_id', $centreEcritId);
+        if ($annee !== null && $annee !== '') {
+            $categories->where('annee', $annee);
+        }
+        $categories->delete();
+
         if ($deleted > 0) {
             AuditLog::record($request, 'admin_suppression_stats_centre', $meta);
         }

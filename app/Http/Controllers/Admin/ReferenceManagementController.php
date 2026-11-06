@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
+use App\Services\BepcInscriptionConfig;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -133,6 +134,7 @@ class ReferenceManagementController extends Controller
 
         $settings = $this->getGlobalSettings();
         $typeFilter = $selectedTypeExamen === 'ALL' ? null : $selectedTypeExamen;
+        $inscription = new BepcInscriptionConfig();
 
         return view('admin.references.index', [
             'provinces' => $provinces,
@@ -180,6 +182,9 @@ class ReferenceManagementController extends Controller
                 ])->values(),
             'dispatchingAxes' => $this->parseConfiguredList((string) ($settings->dispatching_axes ?? '')),
             'dispatchingDropPoints' => $this->parseConfiguredList((string) ($settings->dispatching_drop_points ?? '')),
+            'inscriptionConfig' => $inscription->get(),
+            'inscriptionUsage' => $inscription->usageByCode(),
+            'inscriptionPreview' => $inscription->groupedForForm(),
         ]);
     }
 
@@ -321,6 +326,43 @@ class ReferenceManagementController extends Controller
             ->selectRaw('centre_correction_id, COUNT(*) as n')->groupBy('centre_correction_id')->get()
             ->mapWithKeys(fn ($row) => [(int) $row->centre_correction_id => (int) $row->n])
             ->all();
+    }
+
+    /** Enregistre la configuration de la saisie BEPC par programme (PS / PE, options, langues). */
+    public function updateInscription(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'categories' => ['nullable', 'array', 'max:40'],
+            'categories.*.label' => ['nullable', 'string', 'max:80'],
+            'categories.*.programme' => ['nullable', 'string', 'max:12'],
+            'categories.*.option' => ['nullable', 'string', 'max:12'],
+            'categories.*.langue' => ['nullable', 'string', 'max:40'],
+            'categories.*.code' => ['nullable', 'string', 'max:60'],
+            'programmes' => ['nullable', 'array', 'max:10'],
+            'programmes.*' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $rows = array_values(array_filter((array) $request->input('categories', []), 'is_array'));
+        $active = array_filter($rows, fn ($row) => ! empty($row['active']) && trim((string) ($row['label'] ?? '')) !== '' && trim((string) ($row['programme'] ?? '')) !== '');
+        if ($request->boolean('enabled') && $active === []) {
+            return back()->withInput()->withErrors(['categories' => 'Activez au moins une catégorie, ou désactivez la saisie détaillée par programme.']);
+        }
+
+        (new BepcInscriptionConfig())->save(
+            $request->boolean('enabled'),
+            $request->boolean('pe_anglais_obligatoire'),
+            (array) $request->input('programmes', []),
+            $rows
+        );
+
+        AuditLog::record($request, 'admin_config_inscription_bepc', [
+            'active' => $request->boolean('enabled'),
+            'pe_anglais_obligatoire' => $request->boolean('pe_anglais_obligatoire'),
+            'categories' => count($rows),
+        ]);
+
+        return redirect()->route('admin.references.index', ['level' => 'inscription'])
+            ->with('status', 'Configuration de la saisie BEPC enregistrée. Elle s\'applique immédiatement aux nouvelles saisies.');
     }
 
     public function updateDuplicateCentreCorrectionName(Request $request, CentreCorrection $centreCorrection): RedirectResponse

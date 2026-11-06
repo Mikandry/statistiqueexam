@@ -216,6 +216,9 @@
                                                 @csrf
                                                 <input type="hidden" name="centre_ecrit_id" value="{{ $group->centre_ecrit_id }}">
                                                 <h4>Effectifs par salle</h4>
+                                                @if(isset($withCategories[$key]))
+                                                    <p class="ui-sm" style="margin:0 0 8px; color:var(--ui-amber)">Ce centre a un détail par programme (PS / PE). Modifier un total ici sans le détail sera signalé comme anomalie : pour un changement de répartition, ressaisissez le centre.</p>
+                                                @endif
                                                 <div class="st-rooms">
                                                     <table class="ui-table">
                                                         <thead><tr><th>Langue / option</th><th class="num">Salle</th><th class="num">Effectif</th></tr></thead>

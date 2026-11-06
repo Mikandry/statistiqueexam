@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\GlobalSetting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Détecte les anomalies de saisie dans repartition_salles : point/axe manquant ou hors liste,
@@ -29,6 +30,7 @@ class AnomalyDetectionService
         'point_cepe' => ['label' => 'CEPE : point ≠ CISCO', 'severity' => 'amber'],
         'effectif_eleve' => ['label' => 'Effectif de salle inhabituel', 'severity' => 'amber'],
         'effectif_nul' => ['label' => 'Centre à effectif total nul', 'severity' => 'amber'],
+        'detail_incoherent' => ['label' => 'Détail PS/PE ≠ total de la salle', 'severity' => 'red'],
     ];
 
     /**
@@ -133,9 +135,75 @@ class AnomalyDetectionService
             }
         }
 
+        foreach ($this->inconsistentCategoryRooms() as $item) {
+            $anomalies->push($item);
+        }
+
         return $anomalies
             ->sortBy([['dren', 'asc'], ['cisco', 'asc'], ['centre', 'asc']])
             ->values();
+    }
+
+    /**
+     * Salles BEPC dont le détail par programme (PS / PE) ne totalise pas l'effectif de la salle,
+     * typiquement un total corrigé à la main après la saisie.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private function inconsistentCategoryRooms(): array
+    {
+        if (! Schema::hasTable('repartition_salle_categories')) {
+            return [];
+        }
+
+        $rows = DB::table('repartition_salles as rs')
+            ->joinSub(
+                DB::table('repartition_salle_categories')
+                    ->selectRaw('centre_ecrit_id, annee, numero_salle, SUM(effectif) as detail')
+                    ->groupBy('centre_ecrit_id', 'annee', 'numero_salle'),
+                'c',
+                function ($join) {
+                    $join->on('c.centre_ecrit_id', '=', 'rs.centre_ecrit_id')
+                        ->on('c.annee', '=', 'rs.annee')
+                        ->on('c.numero_salle', '=', 'rs.numero_salle');
+                }
+            )
+            ->join('centre_ecrits as ce', 'ce.id', '=', 'rs.centre_ecrit_id')
+            ->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
+            ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->leftJoin('drens as d', 'd.id', '=', 'cs.dren_id')
+            ->where('rs.langue', 'TOTAL_BEPC')
+            ->whereColumn('rs.effectif', '<>', 'c.detail')
+            ->orderBy('rs.numero_salle')
+            ->get([
+                'rs.centre_ecrit_id', 'rs.annee', 'rs.numero_salle', 'rs.effectif', 'rs.saisi_par', 'c.detail',
+                'ce.nom as centre', 'cs.nom as cisco', 'd.nom as dren',
+            ]);
+
+        $groups = [];
+        foreach ($rows as $r) {
+            $key = $r->centre_ecrit_id.'|'.$r->annee;
+            $groups[$key]['base'] ??= [
+                'centre_ecrit_id' => (int) $r->centre_ecrit_id,
+                'annee' => (string) $r->annee,
+                'centre' => (string) $r->centre,
+                'cisco' => (string) $r->cisco,
+                'dren' => (string) ($r->dren ?? '-'),
+                'saisi_par' => (string) $r->saisi_par,
+                'axe' => '',
+                'point' => '',
+            ];
+            $groups[$key]['rooms'][] = 'salle '.$r->numero_salle.' : total '.(int) $r->effectif.' / détail '.(int) $r->detail;
+        }
+
+        $out = [];
+        foreach ($groups as $g) {
+            $out[] = $g['base'] + $this->meta('detail_incoherent', count($g['rooms']).' salle(s) incohérente(s) — '
+                .implode(' ; ', array_slice($g['rooms'], 0, 3)).(count($g['rooms']) > 3 ? '…' : '')
+                .'. Le total a sans doute été modifié après la saisie : ressaisissez le centre.');
+        }
+
+        return $out;
     }
 
     /** @return array{type:string,label:string,severity:string,detail:string} */

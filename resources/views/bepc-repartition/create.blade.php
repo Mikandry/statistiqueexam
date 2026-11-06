@@ -216,12 +216,37 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
                                         @if($stickyTypeExamen === 'BEPC')
+                                            @if(($inscriptionEnabled ?? false) && count($inscriptionGroups ?? []) > 0)
+                                                @foreach($inscriptionGroups as $group)
+                                                    <tr class="bg-slate-100">
+                                                        <td colspan="{{ $nombreSalles + 1 }}" class="sticky-col px-6 py-2 text-[11px] font-black uppercase tracking-widest text-indigo-700">{{ $group['title'] }}</td>
+                                                    </tr>
+                                                    @foreach($group['items'] as $item)
+                                                        <tr class="hover:bg-indigo-50/30 transition-colors">
+                                                            <td class="sticky-col px-6 py-3 font-bold text-slate-700 text-sm whitespace-nowrap">
+                                                                @if($item['option'] !== '')<span class="mr-2 rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-black uppercase text-indigo-700">Option {{ $item['option'] }}</span>@endif
+                                                                {{ $item['label'] }}
+                                                            </td>
+                                                            @for($salle = 1; $salle <= $nombreSalles; $salle++)
+                                                                <td class="px-3 py-2 border-l border-slate-50"><input type="number" min="0" name="categories[{{ $salle }}][{{ $item['code'] }}]" value="{{ old('categories.'.$salle.'.'.$item['code'], 0) }}" data-cat-salle="{{ $salle }}" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-bold shadow-sm input-focus-ring input-effectif"></td>
+                                                            @endfor
+                                                        </tr>
+                                                    @endforeach
+                                                @endforeach
+                                                <tr class="bg-indigo-50/60">
+                                                    <td class="sticky-col px-6 py-4 font-black text-indigo-800 text-sm whitespace-nowrap">Total candidats <span class="text-[10px] font-bold uppercase text-indigo-400">(calculé)</span></td>
+                                                    @for($salle = 1; $salle <= $nombreSalles; $salle++)
+                                                        <td class="px-3 py-3 border-l border-slate-50"><input type="number" name="effectifs[{{ $salle }}]" value="{{ old("effectifs.$salle", 0) }}" readonly tabindex="-1" data-total-salle="{{ $salle }}" class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-center text-sm font-black text-indigo-800 shadow-sm"></td>
+                                                    @endfor
+                                                </tr>
+                                            @else
                                             <tr class="hover:bg-indigo-50/30 transition-colors">
                                                 <td class="sticky-col px-6 py-4 font-black text-slate-700 text-sm whitespace-nowrap">Total candidats</td>
                                                 @for($salle = 1; $salle <= $nombreSalles; $salle++)
                                                     <td class="px-3 py-3 border-l border-slate-50"><input type="number" min="0" name="effectifs[{{ $salle }}]" value="{{ old("effectifs.$salle", 0) }}" required data-salle="{{ $salle }}" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-bold shadow-sm input-focus-ring input-effectif"></td>
                                                 @endfor
                                             </tr>
+                                            @endif
                                             <tr class="hover:bg-indigo-50/30 transition-colors">
                                                 <td class="sticky-col px-6 py-4 font-black text-amber-700 text-sm whitespace-nowrap">Candidats étrangers</td>
                                                 @for($salle = 1; $salle <= $nombreSalles; $salle++)
@@ -518,6 +543,20 @@
         }
         refreshPointOptions(oldPoint);
         updateSaveState();
+
+        // Saisie par programme : le total de chaque salle est la somme de ses catégories.
+        function recomputeSalle(salle) {
+            let sum = 0;
+            document.querySelectorAll('input[data-cat-salle="' + salle + '"]').forEach((input) => {
+                sum += parseInt(input.value || '0', 10) || 0;
+            });
+            const total = document.querySelector('input[data-total-salle="' + salle + '"]');
+            if (total) { total.value = sum; }
+        }
+        document.querySelectorAll('input[data-cat-salle]').forEach((input) => {
+            input.addEventListener('input', () => recomputeSalle(input.getAttribute('data-cat-salle')));
+        });
+        document.querySelectorAll('input[data-total-salle]').forEach((total) => recomputeSalle(total.getAttribute('data-total-salle')));
     })();
 </script>
 </body>

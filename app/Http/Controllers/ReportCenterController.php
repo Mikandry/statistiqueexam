@@ -217,7 +217,7 @@ class ReportCenterController extends Controller
             'd' => $c['dren'], 'c' => $c['cisco'], 'cc' => $c['centre_correction'], 'e' => $c['centre_ecrit'],
             'n' => $c['candidats'], 's' => $c['salles'], 'h' => (int) $c['handicap'], 'x' => (int) $c['eps'],
             'pn' => $c['prev_candidats'], 'ps' => $c['prev_salles'],
-            'l' => (object) $c['langues'], 'ht' => (object) $c['handicap_types'],
+            'l' => (object) $c['langues'], 'ht' => (object) $c['handicap_types'], 'pg' => (object) ($c['programmes'] ?? []),
         ], $data['by_centre']);
 
         $prevDren = [];

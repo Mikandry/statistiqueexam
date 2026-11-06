@@ -31,6 +31,7 @@ class GlobalSetting extends Model
         'cepe_print_order',
         'dispatching_axes',
         'dispatching_drop_points',
+        'bepc_inscription_config',
     ];
 
     protected function casts(): array

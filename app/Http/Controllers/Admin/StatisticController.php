@@ -88,6 +88,12 @@ class StatisticController extends Controller
                 ->get()
                 ->groupBy(fn (RepartitionSalle $row) => $row->centre_ecrit_id.'|'.$row->annee);
 
+        // Centres/années ayant un détail par programme (PS / PE) : le total d'une salle ne doit plus être modifié seul.
+        $withCategories = $centreIds->isEmpty() ? [] : DB::table('repartition_salle_categories')
+            ->whereIn('centre_ecrit_id', $centreIds)
+            ->select('centre_ecrit_id', 'annee')->distinct()->get()
+            ->mapWithKeys(fn ($r) => [$r->centre_ecrit_id.'|'.$r->annee => true])->all();
+
         $annees = RepartitionSalle::query()
             ->select('annee')
             ->distinct()
@@ -110,6 +116,7 @@ class StatisticController extends Controller
             'groups' => $groups,
             'centres' => $centres,
             'sallesByGroup' => $sallesByGroup,
+            'withCategories' => $withCategories,
             'filters' => $filters,
             'annees' => $annees,
             'drens' => $drens,

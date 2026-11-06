@@ -3,6 +3,7 @@
 namespace App\Services\Reports;
 
 use App\Services\AnomalyDetectionService;
+use App\Services\BepcInscriptionConfig;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -78,6 +79,7 @@ class ExamReportService
 
         $centres = $this->loadCentres($annee, $type, $f);
         $handicap = $this->loadHandicap($annee, $type, $f);
+        $programmes = $this->applyCategories($centres, $annee, $type, $f);
 
         $prev = $f['annee_prev'] !== ''
             ? $this->previous->load($f['annee_prev'], $type, ['dren' => $scope['dren'], 'cisco' => $scope['cisco'], 'cc' => $scope['cc']])
@@ -220,6 +222,7 @@ class ExamReportService
             'previous_national' => $previousNational,
             'registered' => $registered,
             'evolution' => $this->buildEvolution($national, $previousNational, $hasPrev, $type),
+            'programmes' => $programmes,
             'langues' => $this->buildLangues($langues, $previousNational['langues'] ?? []),
             'handicap' => $this->buildHandicapRows($handicap['types'], $previousNational['handicap_types'] ?? [], $handicap['total'], $previousNational['handicap'] ?? null, $hasPrev),
             'by_dren' => $drenList,
@@ -410,6 +413,105 @@ class ExamReportService
             'option b' => 'Option B',
             default => trim($raw),
         };
+    }
+
+    /**
+     * Saisie BEPC par programme : remplace le détail par langue de chaque centre par celui des catégories
+     * (PS option A + langue, PS option B, PE avec / sans anglais) et prépare les tableaux « Programmes ».
+     *
+     * @param  array<int,array<string,mixed>>  $centres
+     * @return array{has:bool,by_programme:array<int,array<string,mixed>>,detail:array<int,array<string,mixed>>}
+     */
+    private function applyCategories(array &$centres, string $annee, string $type, array $f): array
+    {
+        $empty = ['has' => false, 'by_programme' => [], 'detail' => []];
+        foreach ($centres as $id => $c) {
+            $centres[$id]['programmes'] = [];
+        }
+        if ($type !== 'BEPC' || $annee === '' || ! Schema::hasTable('repartition_salle_categories')) {
+            return $empty;
+        }
+
+        $query = DB::table('repartition_salle_categories as rc')
+            ->join('centre_ecrits as ce', 'ce.id', '=', 'rc.centre_ecrit_id')
+            ->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
+            ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
+            ->where('rc.annee', $annee)
+            ->select(['rc.centre_ecrit_id', 'rc.categorie', 'rc.effectif']);
+        if ($f['dren_id'] > 0) {
+            $query->where('cs.dren_id', $f['dren_id']);
+        }
+        if ($f['cisco_id'] > 0) {
+            $query->where('cs.id', $f['cisco_id']);
+        }
+        if ($f['cc_id'] > 0) {
+            $query->where('cc.id', $f['cc_id']);
+        }
+
+        $config = new BepcInscriptionConfig();
+        $meta = $config->byCode();
+        $perCentre = [];
+        $totals = [];
+        foreach ($query->cursor() as $r) {
+            $id = (int) $r->centre_ecrit_id;
+            $code = (string) $r->categorie;
+            $n = (int) $r->effectif;
+            $perCentre[$id][$code] = ($perCentre[$id][$code] ?? 0) + $n;
+            $totals[$code] = ($totals[$code] ?? 0) + $n;
+        }
+        if ($totals === []) {
+            return $empty;
+        }
+
+        $languageLabels = ['allemand' => 'Allemand', 'espagnol' => 'Espagnol', 'anglais' => 'Anglais', 'option_b' => 'Option B', 'sans_langue' => 'Sans anglais (PE)'];
+        foreach ($perCentre as $id => $codes) {
+            if (! isset($centres[$id])) {
+                continue;
+            }
+            $langues = [];
+            foreach ($codes as $code => $n) {
+                $category = $meta[$code] ?? ['programme' => '?', 'option' => '', 'langue' => '', 'label' => $code];
+                $key = BepcInscriptionConfig::languageKey($category);
+                $label = $languageLabels[$key] ?? (string) $category['label'];
+                $langues[$label] = ($langues[$label] ?? 0) + $n;
+                $programme = (string) $category['programme'];
+                $centres[$id]['programmes'][$programme] = ($centres[$id]['programmes'][$programme] ?? 0) + $n;
+            }
+            $centres[$id]['langues'] = $langues;
+        }
+
+        // Tableaux nationaux, dans l'ordre configuré.
+        $grand = array_sum($totals);
+        $byProgramme = [];
+        $detail = [];
+        foreach ($config->get()['categories'] as $category) {
+            $n = $totals[$category['code']] ?? 0;
+            if ($n === 0 && ! $category['active']) {
+                continue;
+            }
+            $programme = (string) $category['programme'];
+            $byProgramme[$programme] = ($byProgramme[$programme] ?? 0) + $n;
+            $detail[] = [
+                'programme' => $programme,
+                'option' => (string) $category['option'] !== '' ? 'Option '.$category['option'] : '—',
+                'label' => (string) $category['label'],
+                'full' => $config->fullLabel($category),
+                'n' => $n,
+                'part' => $grand > 0 ? round($n / $grand * 100, 1) : null,
+            ];
+        }
+        $programmeLabels = $config->get()['programmes'];
+        $programmeRows = [];
+        foreach ($byProgramme as $programme => $n) {
+            $programmeRows[] = [
+                'programme' => $programme,
+                'label' => $programmeLabels[$programme] ?? ('Programme '.$programme),
+                'n' => $n,
+                'part' => $grand > 0 ? round($n / $grand * 100, 1) : null,
+            ];
+        }
+
+        return ['has' => true, 'by_programme' => $programmeRows, 'detail' => $detail];
     }
 
     /** @return array{registered:int} */

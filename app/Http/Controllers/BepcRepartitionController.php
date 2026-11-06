@@ -9,6 +9,7 @@ use App\Models\Dren;
 use App\Models\AuditLog;
 use App\Models\GlobalSetting;
 use App\Models\RepartitionSalle;
+use App\Services\BepcInscriptionConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +59,11 @@ class BepcRepartitionController extends Controller
                 'cc.cisco_id',
             ]);
 
+        $inscription = new BepcInscriptionConfig();
+
         return view('bepc-repartition.create', [
+            'inscriptionEnabled' => $inscription->isEnabled(),
+            'inscriptionGroups' => $inscription->groupedForForm(),
             'langues' => RepartitionSalle::LANGUES,
             'nombreSalles' => $nombreSalles,
             'typeExamen' => $typeExamen,
@@ -120,6 +125,31 @@ class BepcRepartitionController extends Controller
 
             $validated['point_largage'] = $pointLargageOther;
             $shouldPersistCustomDropPoint = true;
+        }
+
+        // Saisie BEPC détaillée par programme (PS / PE), option et langue : le total de chaque salle
+        // est la somme de ses catégories. On le recalcule côté serveur, on ne fait pas confiance au navigateur.
+        $inscription = new BepcInscriptionConfig();
+        $useCategories = $typeExamen === self::TYPE_BEPC && $inscription->isEnabled();
+        $categoryTotals = [];
+        if ($useCategories) {
+            $activeCodes = array_column($inscription->activeCategories(), 'code');
+            $categoryInput = (array) $request->input('categories', []);
+            $computed = [];
+            foreach ($sallesDisponibles as $salle) {
+                $sum = 0;
+                foreach ($activeCodes as $code) {
+                    $raw = $categoryInput[$salle][$code] ?? 0;
+                    $raw = ($raw === '' || $raw === null) ? 0 : $raw;
+                    if (! is_numeric($raw) || (int) $raw < 0) {
+                        return back()->withInput()->withErrors(['effectifs' => "Valeur invalide pour la salle {$salle} ({$inscription->labelFor((string) $code)})."]);
+                    }
+                    $categoryTotals[$salle][$code] = (int) $raw;
+                    $sum += (int) $raw;
+                }
+                $computed[$salle] = $sum;
+            }
+            $request->merge(['effectifs' => $computed]);
         }
 
         if ($typeExamen === self::TYPE_BEPC) {
@@ -276,7 +306,7 @@ class BepcRepartitionController extends Controller
             $sallesDisponibles
         );
 
-        DB::transaction(function () use ($validated, $sallesDisponibles, $typeExamen, $request, $centreEcrit, $nomSaisie, $candidatsSpecifiques) {
+        DB::transaction(function () use ($validated, $sallesDisponibles, $typeExamen, $request, $centreEcrit, $nomSaisie, $candidatsSpecifiques, $useCategories, $categoryTotals) {
             $axeDispatching = trim((string) $validated['axe_dispatching']);
             $pointLargage = trim((string) $validated['point_largage']);
 
@@ -295,6 +325,11 @@ class BepcRepartitionController extends Controller
                 ->where('centre_ecrit_id', $centreEcrit->id)
                 ->where('annee', $validated['annee'])
                 ->delete();
+            // Le détail par programme est toujours remplacé avec la saisie (jamais de reliquat d'une ancienne saisie).
+            DB::table('repartition_salle_categories')
+                ->where('centre_ecrit_id', $centreEcrit->id)
+                ->where('annee', $validated['annee'])
+                ->delete();
 
             if ($typeExamen === self::TYPE_BEPC) {
                 foreach ($sallesDisponibles as $salle) {
@@ -302,6 +337,30 @@ class BepcRepartitionController extends Controller
                         ['centre_ecrit_id' => $centreEcrit->id, 'annee' => $validated['annee'], 'langue' => RepartitionSalle::BEPC_TOTAL_KEY, 'numero_salle' => $salle],
                         ['effectif' => (int) $request->input("effectifs.$salle"), 'eps_inapt_effectif' => 0, 'saisi_par' => $nomSaisie, 'axe_dispatching' => $axeDispatching, 'point_largage' => $pointLargage]
                     );
+                }
+
+                if ($useCategories) {
+                    $now = now();
+                    $categoryRows = [];
+                    foreach ($categoryTotals as $salle => $byCode) {
+                        foreach ($byCode as $code => $count) {
+                            if ($count > 0) {
+                                $categoryRows[] = [
+                                    'centre_ecrit_id' => $centreEcrit->id,
+                                    'annee' => $validated['annee'],
+                                    'numero_salle' => (int) $salle,
+                                    'categorie' => (string) $code,
+                                    'effectif' => (int) $count,
+                                    'saisi_par' => $nomSaisie,
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
+                        }
+                    }
+                    if ($categoryRows !== []) {
+                        DB::table('repartition_salle_categories')->insert($categoryRows);
+                    }
                 }
 
                 foreach ((array) $request->input('foreign_effectifs', []) as $salle => $count) {

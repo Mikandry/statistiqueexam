@@ -227,6 +227,8 @@
                                                 <th>CISCO</th>
                                                 <th>Centre</th>
                                                 <th>Code</th>
+                                                <th class="num">PS</th>
+                                                <th class="num">PE</th>
                                                 <th class="num">ESP</th>
                                                 <th class="num">ALL</th>
                                                 <th class="num">ANG</th>
@@ -243,6 +245,8 @@
                                                     <td>{{ $row['cisco'] }}</td>
                                                     <td class="strong">{{ $row['centre_ecrit'] }}</td>
                                                     <td>{{ $row['code_centre'] }}</td>
+                                                    <td class="num">{{ $row['ps'] ? number_format($row['ps'], 0, ',', ' ') : '—' }}</td>
+                                                    <td class="num">{{ $row['pe'] ? number_format($row['pe'], 0, ',', ' ') : '—' }}</td>
                                                     <td class="num">{{ number_format($row['esp'], 0, ',', ' ') }}</td>
                                                     <td class="num">{{ number_format($row['allemand'], 0, ',', ' ') }}</td>
                                                     <td class="num">{{ number_format($row['anglais'], 0, ',', ' ') }}</td>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\BepcInscriptionConfig;
 use App\Models\BepcCopyDistribution;
 use App\Models\GlobalSetting;
 use App\Models\RepartitionSalle;
@@ -3862,11 +3863,15 @@ class RepartitionReportController extends Controller
 
     protected function buildDispatchingRows(Collection $rows): Collection
     {
+        // Détail PS / PE saisi par catégorie (nouvelle saisie BEPC) : sert aux colonnes langues et PS / PE.
+        $categoryTotals = $this->categoryTotalsForRows($rows);
+
         return $rows
             ->groupBy(fn ($row) => implode('|', [$row->centre_ecrit_id, $row->annee, $row->type_examen]))
-            ->map(function (Collection $group) {
+            ->map(function (Collection $group) use ($categoryTotals) {
                 $first = $group->first();
                 $sum = fn (string $langue): int => (int) $group->where('langue', $langue)->sum('effectif');
+                $cat = $categoryTotals[$first->centre_ecrit_id.'|'.$first->annee] ?? [];
 
                 return [
                     'centre_ecrit_id' => (int) $first->centre_ecrit_id,
@@ -3879,16 +3884,55 @@ class RepartitionReportController extends Controller
                     'code_centre' => mb_strtoupper(mb_substr(trim((string) $first->centre_ecrit), 0, 3)),
                     'axe_dispatching' => trim((string) ($first->axe_dispatching ?? '')) ?: 'AXE NON RENSEIGNE',
                     'point_largage' => trim((string) ($first->point_largage ?? '')) ?: 'POINT NON RENSEIGNE',
-                    'esp' => $sum('Esp'),
-                    'allemand' => $sum('Allemand'),
-                    'anglais' => $sum('Anglais'),
-                    'option_b' => $sum('Option B'),
+                    // Anciennes lignes par langue d'abord ; à défaut, le détail par programme de la nouvelle saisie.
+                    'esp' => $sum('Esp') ?: (int) ($cat['espagnol'] ?? 0),
+                    'allemand' => $sum('Allemand') ?: (int) ($cat['allemand'] ?? 0),
+                    'anglais' => $sum('Anglais') ?: (int) ($cat['anglais'] ?? 0),
+                    'option_b' => $sum('Option B') ?: (int) ($cat['option_b'] ?? 0),
+                    'ps' => (int) ($cat['ps'] ?? 0),
+                    'pe' => (int) ($cat['pe'] ?? 0),
                     'candidats' => (int) $group->sum('effectif'),
                     'salles' => $this->countDistinctSalles($group),
                 ];
             })
             ->sortBy(['axe_dispatching', 'point_largage', 'dren', 'cisco', 'centre_ecrit'])
             ->values();
+    }
+
+    /**
+     * Totaux du détail PS / PE par centre et par année.
+     *
+     * @return array<string,array<string,int>> clé « centre|année » => ps, pe, allemand, espagnol, anglais, option_b
+     */
+    private function categoryTotalsForRows(Collection $rows): array
+    {
+        if ($rows->isEmpty() || ! Schema::hasTable('repartition_salle_categories')) {
+            return [];
+        }
+
+        $meta = (new BepcInscriptionConfig())->byCode();
+        $out = [];
+        $query = DB::table('repartition_salle_categories')
+            ->whereIn('annee', $rows->pluck('annee')->unique()->values()->all())
+            ->select(['centre_ecrit_id', 'annee', 'categorie', 'effectif']);
+
+        foreach ($query->cursor() as $r) {
+            $category = $meta[$r->categorie] ?? ['programme' => '', 'option' => '', 'langue' => '', 'label' => $r->categorie];
+            $key = $r->centre_ecrit_id.'|'.$r->annee;
+            $n = (int) $r->effectif;
+
+            $programme = strtoupper((string) $category['programme']);
+            if ($programme === 'PS' || $programme === 'PE') {
+                $slot = strtolower($programme);
+                $out[$key][$slot] = ($out[$key][$slot] ?? 0) + $n;
+            }
+            $language = BepcInscriptionConfig::languageKey($category);
+            if (in_array($language, ['allemand', 'espagnol', 'anglais', 'option_b'], true)) {
+                $out[$key][$language] = ($out[$key][$language] ?? 0) + $n;
+            }
+        }
+
+        return $out;
     }
 
     protected function buildDispatchingPointOrder(Request $request, Collection $dispatchRows): array
