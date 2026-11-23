@@ -516,6 +516,16 @@
                     </span>
                 </a>
 
+                <a class="{{ request()->routeIs('admin.database.*') ? $activeItem : $idleItem }}" href="{{ route('admin.database.index') }}">
+                    <span class="app-sidebar-icon-wrap bg-sky-500/10 text-sky-400 group-hover:scale-110 group-hover:bg-sky-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Base de données</span>
+                        <span class="app-sidebar-link-meta">Requêtes, export, sauvegarde</span>
+                    </span>
+                </a>
+
                 <a class="{{ request()->routeIs('admin.references.*') ? $activeItem : $idleItem }}" href="{{ route('admin.references.index') }}">
                     <span class="app-sidebar-icon-wrap bg-slate-800 text-slate-300 group-hover:scale-110">
                         <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>

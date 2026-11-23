@@ -58,6 +58,7 @@ class HomeController extends Controller
             $cards[] = ['title' => 'Bilan des activités du personnel', 'text' => 'Formations, absences, ateliers et congés par agent.', 'route' => 'hr.activity.index', 'tone' => 'green', 'icon' => 'clipboard'];
             $cards[] = ['title' => 'Comptabilité des matières', 'text' => 'Stocks, mouvements et rapprochement.', 'route' => 'inventory.index', 'tone' => 'amber', 'icon' => 'box'];
             $cards[] = ['title' => 'Anomalies et corrections', 'text' => 'Erreurs de saisie, demandes des utilisateurs, noms en double et historique.', 'route' => 'admin.anomalies.index', 'tone' => 'rose', 'icon' => 'alert'];
+            $cards[] = ['title' => 'Base de données', 'text' => 'Requêtes par choix sur toutes les tables, export Excel / CSV et sauvegarde .sql.', 'route' => 'admin.database.index', 'tone' => 'blue', 'icon' => 'database'];
             $cards[] = ['title' => 'Références', 'text' => 'Provinces, DREN, CISCO, centres, dispatching et inscriptions BEPC.', 'route' => 'admin.references.index', 'tone' => 'slate', 'icon' => 'database'];
             $indicators[] = ['label' => 'Matériels en alerte de stock', 'value' => InventoryMaterial::query()->get()->filter->needsSupply()->count(), 'tone' => 'amber', 'icon' => 'box'];
         }

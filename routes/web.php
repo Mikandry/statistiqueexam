@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnomalyController;
+use App\Http\Controllers\Admin\DatabaseManagerController;
 use App\Http\Controllers\Admin\ReportDataController;
 use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\RepartitionEquitableController;
@@ -683,6 +684,16 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Centre de contrôle : demandes de correction, anomalies, doublons, historique.
     Route::get('/admin/anomalies', [AnomalyController::class, 'index'])
         ->name('admin.anomalies.index');
+
+    // Base de données : sauvegarde .sql, requêtes par choix (lecture seule), export Excel / CSV.
+    Route::get('/admin/base-de-donnees', [DatabaseManagerController::class, 'index'])->name('admin.database.index');
+    Route::post('/admin/base-de-donnees/executer', [DatabaseManagerController::class, 'run'])->name('admin.database.run');
+    Route::post('/admin/base-de-donnees/exporter/{format}', [DatabaseManagerController::class, 'export'])
+        ->where('format', 'csv|xlsx')->name('admin.database.export');
+    Route::post('/admin/base-de-donnees/requetes', [DatabaseManagerController::class, 'saveQuery'])->name('admin.database.query.save');
+    Route::delete('/admin/base-de-donnees/requetes/{id}', [DatabaseManagerController::class, 'deleteQuery'])
+        ->whereNumber('id')->name('admin.database.query.delete');
+    Route::post('/admin/base-de-donnees/sauvegarde', [DatabaseManagerController::class, 'dump'])->name('admin.database.dump');
 
     // Données de comparaison des rapports (N-1, import, rapprochement des noms, sexe).
     Route::get('/rapports/donnees-precedentes', [ReportDataController::class, 'index'])->name('reports.previous.index');
