@@ -17,9 +17,9 @@
         * { box-sizing: border-box; }
         body { margin: 0; font-family: {!! $pdf ? "'DejaVu Sans', sans-serif" : "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" !!}; font-size: {{ $pdf ? '9px' : '14px' }}; color: #0f172a; background: {{ $pdf ? '#ffffff' : '#f1f5f9' }}; }
         .sheet { {{ $pdf ? '' : 'max-width: 1180px; margin: 0 auto; padding: 22px 26px 40px; background: #fff;' }} }
-        .bar { background: #0f172a; color: #fff; padding: 10px 18px; }
-        .bar a { color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; margin-right: 6px; padding: 6px 12px; border-radius: 8px; background: #334155; display: inline-block; }
-        .bar a.main { background: #0f766e; }
+        .bar { background: #3b4a66; color: #fff; padding: 12px 20px; }
+        .bar a { color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; margin-right: 6px; padding: 7px 14px; border-radius: 10px; background: rgba(255,255,255,.14); display: inline-block; }
+        .bar a.main { background: #1a9f93; }
         .bar .sp { display: inline-block; width: 18px; }
         .org { text-align: center; font-weight: 700; text-transform: uppercase; font-size: {{ $pdf ? '9px' : '12px' }}; margin: 0; }
         h1.t { margin: 10px 0 2px; font-size: {{ $pdf ? '22px' : '28px' }}; color: #0f766e; }

@@ -16,6 +16,8 @@
         font-family: var(--app-font-sans);
     }
 </style>
+{{-- Thème clair et doux : chargé en dernier, il l'emporte sur les utilitaires Tailwind (qui sont dans @layer). --}}
+<link rel="stylesheet" href="{{ asset('css/soft-theme.css') }}?v={{ @filemtime(public_path('css/soft-theme.css')) }}">
 {{-- Bouton « retour en haut » : apparaît dès qu'on a défilé, sur toutes les pages longues. --}}
 <style>
     .ui-to-top { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 42px; height: 42px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, .15); background: #0f172a; color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(15, 23, 42, .25); opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease; }

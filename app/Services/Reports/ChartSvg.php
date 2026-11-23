@@ -9,7 +9,7 @@ namespace App\Services\Reports;
  */
 final class ChartSvg
 {
-    public const PALETTE = ['#0f766e', '#2563eb', '#f59e0b', '#7c3aed', '#dc2626', '#0891b2', '#65a30d', '#db2777', '#475569', '#ea580c'];
+    public const PALETTE = ['#2aa89c', '#6b8cf0', '#f0b44f', '#9a86f0', '#ee7b8e', '#4fb8d0', '#8cc152', '#e87fb4', '#8a97ab', '#f08d57'];
     public const KINDS = ['bar', 'hbar', 'line', 'pie', 'donut'];
 
     private const FONT = 'DejaVu Sans, Arial, sans-serif';

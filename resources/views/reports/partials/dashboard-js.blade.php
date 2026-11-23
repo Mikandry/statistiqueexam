@@ -5,7 +5,7 @@
     var DATA = JSON.parse(document.getElementById('data').textContent);
     var C = DATA.centres || [];
     var META = DATA.meta;
-    var PAL = ['#0f766e', '#2563eb', '#f59e0b', '#7c3aed', '#dc2626', '#0891b2', '#65a30d', '#db2777', '#475569', '#ea580c'];
+    var PAL = ['#2aa89c', '#6b8cf0', '#f0b44f', '#9a86f0', '#ee7b8e', '#4fb8d0', '#8cc152', '#e87fb4', '#8a97ab', '#f08d57'];
     var PAGE = 25;
     var state = { dren: '', cisco: '', q: '', tab: 'dren', metric: 'n', sort: { key: 'n', dir: -1 }, page: 0 };
 
@@ -34,8 +34,9 @@
         var map = {}; var order = [];
         rows.forEach(function (c) {
             var k = keyFn(c);
-            if (!map[k]) { map[k] = build(c); map[k].n = 0; map[k].s = 0; map[k].h = 0; map[k].ce = 0; map[k].ccs = {}; map[k].ciscos = {}; order.push(k); }
+            if (!map[k]) { map[k] = build(c); map[k].n = 0; map[k].s = 0; map[k].h = 0; map[k].ce = 0; map[k].ccs = {}; map[k].ciscos = {}; map[k].pg = {}; order.push(k); }
             var g = map[k];
+            keys(c.pg).forEach(function (p) { g.pg[p] = (g.pg[p] || 0) + c.pg[p]; });
             g.n += c.n; g.s += c.s; g.h += c.h; g.ce += 1; g.ccs[c.d + '|' + c.c + '|' + c.cc] = 1; g.ciscos[c.d + '|' + c.c] = 1;
         });
         return order.map(function (k) { var g = map[k]; g.key = k; g.cc = keys(g.ccs).length; g.nc = keys(g.ciscos).length; return g; });
@@ -58,7 +59,7 @@
     function centreRows(rows) {
         return rows.map(function (c) {
             var usable = !state.q && META.has_prev && META.prev_level === 'centre' && c.pn != null;
-            var o = { name: c.e, d: c.d, c: c.c, e: c.e, cc: c.cc, n: c.n, s: c.s, h: c.h, ce: 1 };
+            var o = { name: c.e, d: c.d, c: c.c, e: c.e, cc: c.cc, n: c.n, s: c.s, h: c.h, ce: 1, pg: c.pg || {} };
             o.pn = usable ? c.pn : null; o.ps = usable ? c.ps : null;
             o.diff = o.pn != null ? o.n - o.pn : null;
             o.pct = (o.pn != null && o.pn > 0) ? (o.n - o.pn) / o.pn * 100 : null;
@@ -67,13 +68,14 @@
     }
 
     function totals(rows) {
-        var t = { n: 0, s: 0, h: 0, x: 0, ce: rows.length, cc: {}, ci: {}, dr: {}, l: {}, ht: {}, pg: {} };
+        var t = { n: 0, s: 0, h: 0, x: 0, ce: rows.length, cc: {}, ci: {}, dr: {}, l: {}, ht: {}, pg: {}, cg: {} };
         rows.forEach(function (c) {
             t.n += c.n; t.s += c.s; t.h += c.h; t.x += (c.x || 0);
             t.cc[c.d + '|' + c.c + '|' + c.cc] = 1; t.ci[c.d + '|' + c.c] = 1; t.dr[c.d] = 1;
             keys(c.l).forEach(function (k) { t.l[k] = (t.l[k] || 0) + c.l[k]; });
             keys(c.ht).forEach(function (k) { t.ht[k] = (t.ht[k] || 0) + c.ht[k]; });
             keys(c.pg).forEach(function (k) { t.pg[k] = (t.pg[k] || 0) + c.pg[k]; });
+            keys(c.cg).forEach(function (k) { t.cg[k] = (t.cg[k] || 0) + c.cg[k]; });
         });
         return t;
     }
@@ -193,6 +195,8 @@
         ];
         if (META.type === 'BEPC') { items.push(['Inaptes EPS', fmt(t.x), p && p.x != null ? delta(t.x, p.x) : null]); }
         keys(t.pg).sort().forEach(function (k) { items.push(['Programme ' + k, fmt(t.pg[k]), null]); });
+        var pcodes = keys(DATA.programmes);
+        if (pcodes.length > 1 && keys(t.pg).length) { var gap = (t.pg[pcodes[0]] || 0) - (t.pg[pcodes[1]] || 0); items.push(['Écart ' + pcodes[0] + ' − ' + pcodes[1], (gap > 0 ? '+' : '') + fmt(gap), null]); }
         items.push(['Candidats / salle', t.s ? fmt1(t.n / t.s) : '—', null]);
         $('kpis').innerHTML = items.map(function (it) {
             var d = it[2];
@@ -201,6 +205,35 @@
         return t;
     }
 
+
+    function renderProgrammes(groups, t, scope) {
+        var codes = keys(DATA.programmes), section = $('progSection');
+        var has = codes.length > 0 && keys(t.pg).length > 0;
+        if (section) { section.style.display = has ? '' : 'none'; }
+        if (!has) { return; }
+        var P1 = codes[0], P2 = codes[1];
+        function sum(g) { return ((g.pg || {})[P1] || 0) + ((g.pg || {})[P2] || 0); }
+        var top = groups.slice().sort(function (a, b) { return sum(b) - sum(a); }).slice(0, 15);
+        var names = top.map(function (g) { return g.name; });
+        var series = [{ name: P1, values: top.map(function (g) { return (g.pg || {})[P1] || 0; }) }];
+        if (P2) { series.push({ name: P2, values: top.map(function (g) { return (g.pg || {})[P2] || 0; }) }); }
+        $('t5').textContent = 'Candidats ' + P1 + (P2 ? ' et ' + P2 : '') + ' ' + scope;
+        $('chart5').innerHTML = hbar(names, series);
+        if (P2) {
+            $('t6').textContent = 'Écart ' + P1 + ' − ' + P2 + ' ' + scope;
+            $('chart6').innerHTML = hbar(names, [{ name: 'Écart', values: top.map(function (g) { return ((g.pg || {})[P1] || 0) - ((g.pg || {})[P2] || 0); }) }]);
+        } else { $('t6').textContent = 'Écart'; $('chart6').innerHTML = '<p class="muted">Un seul programme configuré.</p>'; }
+
+        function detail(P, tid, cid) {
+            if (!P) { $(tid).textContent = ''; $(cid).innerHTML = ''; return; }
+            var cats = (DATA.cats || []).filter(function (c) { return c.programme === P && (t.cg[c.code] || 0) > 0; });
+            var total = cats.reduce(function (a, c) { return a + t.cg[c.code]; }, 0);
+            $(tid).textContent = 'Programme ' + P + ' : options et langues' + (total ? ' — ' + fmt(total) + ' candidat(s)' : '');
+            $(cid).innerHTML = cats.length ? donut(cats.map(function (c) { return (c.option ? 'Option ' + c.option + ' · ' : '') + c.label; }), cats.map(function (c) { return t.cg[c.code]; })) : '<p class="muted">Aucune donnée pour ce programme.</p>';
+        }
+        detail(P1, 't7', 'chart7');
+        detail(P2, 't8', 'chart8');
+    }
     function renderCharts(rows, t) {
         var m = state.metric, label = METRICS[m];
         var groups, title;
@@ -213,6 +246,7 @@
         var hasPrev = m !== 'h' && top.some(function (g) { return g.pn != null; });
         if (hasPrev) { series.push({ name: String(META.annee_prev), values: top.map(function (g) { return m === 'n' ? g.pn : g.ps; }) }); }
         $('t1').textContent = title + (groups.length > 15 ? ' (15 premiers)' : '');
+        renderProgrammes(groups, t, !state.dren ? 'par DREN' : (!state.cisco ? 'par CISCO' : 'par centre'));
         $('chart1').innerHTML = hbar(top.map(function (g) { return g.name; }), series);
 
         // langues (BEPC) ou taille des centres (CEPE)

@@ -1631,7 +1631,8 @@ class RepartitionReportController extends Controller
 
     public function livreControleAuto(Request $request)
     {
-        return view('repartition.livre-controle-auto', $this->buildLivreControleAutoPayload($request));
+        // L'écran de comptage est désormais « Répartition équitable » (suivi serveur, tâches par PE, fiches).
+        return redirect()->route('repartition.equitable', $request->query());
     }
 
     public function livreControleWord(Request $request)

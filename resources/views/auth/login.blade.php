@@ -5,67 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion saisisseur</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('soe-favicon.svg') }}">
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            font-family: Arial, Helvetica, sans-serif;
-            background: linear-gradient(140deg, #f1f5f9, #e2e8f0);
-            color: #0f172a;
-        }
-        .card {
-            width: min(92vw, 430px);
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 14px;
-            padding: 22px;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
-        }
-        h1 { margin: 0 0 6px; font-size: 1.4rem; }
-        p { margin: 0 0 16px; color: #475569; font-size: 0.92rem; }
-        label { display: block; font-size: 0.9rem; margin: 10px 0 6px; font-weight: 600; }
-        input[type="email"], input[type="password"] {
-            width: 100%;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 0.95rem;
-        }
-        .row {
-            margin-top: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        button {
-            width: 100%;
-            margin-top: 14px;
-            border: 0;
-            border-radius: 10px;
-            padding: 10px 12px;
-            background: #1d4ed8;
-            color: #fff;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        a { color: #1d4ed8; text-decoration: none; font-size: 0.9rem; }
-        .error {
-            margin-bottom: 10px;
-            border: 1px solid #fecaca;
-            background: #fef2f2;
-            color: #b91c1c;
-            padding: 8px 10px;
-            border-radius: 8px;
-            font-size: 0.88rem;
-        }
-    </style>
+    @include('partials.auth-style')
 </head>
 <body>
 <main class="card">
+    <div class="brand"><span class="mark"><svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17v-6m4 6V7m4 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></span><div><b>Examens</b><span>Statistiques et répartition</span></div></div>
     <h1>Connexion saisisseur</h1>
     <p>Accès à la saisie de répartition.</p>
 

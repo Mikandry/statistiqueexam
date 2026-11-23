@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnomalyController;
 use App\Http\Controllers\Admin\ReportDataController;
 use App\Http\Controllers\ReportCenterController;
+use App\Http\Controllers\RepartitionEquitableController;
 use App\Http\Controllers\Admin\StatisticController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Admin\AuditLogController;
@@ -99,7 +100,19 @@ Route::middleware(['auth', 'nonlogistique'])->group(function () {
         ->name('repartition.livre.pe-ge');
     Route::get('/repartition/livre/controle', [RepartitionReportController::class, 'livreControle'])
         ->name('repartition.livre.controle');
-    Route::get('/repartition/livre/controle/auto', [RepartitionReportController::class, 'livreControleAuto'])
+    // Répartition équitable du comptage des sujets (PE) et des grandes enveloppes (GE) entre les agents.
+    Route::get('/repartition/equitable', [RepartitionEquitableController::class, 'index'])
+        ->name('repartition.equitable');
+    Route::post('/repartition/equitable/config', [RepartitionEquitableController::class, 'saveConfig'])
+        ->name('repartition.equitable.save');
+    Route::post('/repartition/equitable/repartir', [RepartitionEquitableController::class, 'generate'])
+        ->name('repartition.equitable.generate');
+    Route::post('/repartition/equitable/tache/{task}', [RepartitionEquitableController::class, 'updateTask'])
+        ->whereNumber('task')->name('repartition.equitable.task');
+    Route::get('/repartition/equitable/imprimer', [RepartitionEquitableController::class, 'print'])
+        ->name('repartition.equitable.print');
+    // Ancienne adresse conservée : les anciens liens mènent à la nouvelle page.
+    Route::get('/repartition/livre/controle/auto', fn (\Illuminate\Http\Request $request) => redirect()->route('repartition.equitable', $request->query()))
         ->name('repartition.livre.controle.auto');
     Route::match(['get', 'post'], '/repartition/livre/controle/export/word', [RepartitionReportController::class, 'livreControleWord'])
         ->name('repartition.livre.controle.word');

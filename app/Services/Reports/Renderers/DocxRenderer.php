@@ -11,7 +11,7 @@ use PhpOffice\PhpWord\Shared\Converter;
 /** Document Word (.docx) avec tableaux mis en forme et graphiques natifs (modifiables dans Word). */
 class DocxRenderer
 {
-    private const PALETTE = ['0F766E', '2563EB', 'F59E0B', '7C3AED', 'DC2626', '0891B2', '65A30D', 'DB2777', '475569', 'EA580C'];
+    private const PALETTE = ['2AA89C', '6B8CF0', 'F0B44F', '9A86F0', 'EE7B8E', '4FB8D0', '8CC152', 'E87FB4', '8A97AB', 'F08D57'];
     private const CHART_TYPES = ['bar' => 'column', 'hbar' => 'bar', 'line' => 'line', 'pie' => 'pie', 'donut' => 'doughnut'];
 
     /** @return string chemin du fichier temporaire généré */

@@ -200,6 +200,16 @@
                     </span>
                 </a>
 
+                <a class="{{ request()->routeIs('repartition.equitable*') ? $activeItem : $idleItem }}" href="{{ route('repartition.equitable') }}">
+                    <span class="app-sidebar-icon-wrap bg-sky-500/10 text-sky-400 group-hover:scale-110 group-hover:bg-sky-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-7-6h14M5 12a2 2 0 100-4 2 2 0 000 4zm14 0a2 2 0 100-4 2 2 0 000 4z"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Répartition équitable</span>
+                        <span class="app-sidebar-link-meta">Agents, PE et grandes enveloppes</span>
+                    </span>
+                </a>
+
                 <a class="{{ request()->routeIs('reports.*') ? $activeItem : $idleItem }}" href="{{ route('reports.index') }}">
                     <span class="app-sidebar-icon-wrap bg-teal-500/10 text-teal-400 group-hover:scale-110 group-hover:bg-teal-500/20">
                         <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>

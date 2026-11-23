@@ -150,6 +150,10 @@ class ExamReportService
             $byDren[$dk]['centres_ecrit']++;
             $byDren[$dk]['handicap'] += (int) $c['handicap'];
             $byDren[$dk]['eps'] += (int) $c['eps'];
+            foreach ($c['programmes'] as $programmeCode => $programmeCount) {
+                $byDren[$dk]['programmes'][$programmeCode] = ($byDren[$dk]['programmes'][$programmeCode] ?? 0) + $programmeCount;
+                $byCisco[$ck]['programmes'][$programmeCode] = ($byCisco[$ck]['programmes'][$programmeCode] ?? 0) + $programmeCount;
+            }
             $ccKeyCisco = $ck.'|'.$c['cc_id'];
             if (! isset($ccSeen['c'.$ccKeyCisco])) {
                 $ccSeen['c'.$ccKeyCisco] = true;
@@ -239,6 +243,21 @@ class ExamReportService
         ];
     }
 
+    /**
+     * Liste des centres saisis d'une session (sans filtre géographique), avec le détail par programme.
+     * Utilisée par le plan de comptage des enveloppes.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function centreList(string $annee, string $type): array
+    {
+        $f = ['dren_id' => 0, 'cisco_id' => 0, 'cc_id' => 0];
+        $centres = $this->loadCentres($annee, $type, $f);
+        $this->applyCategories($centres, $annee, $type, $f);
+
+        return array_values($centres);
+    }
+
     /** @return array{dren:string,cisco:string,cc:string,label:string} */
     private function resolveScope(array $f): array
     {
@@ -303,6 +322,8 @@ class ExamReportService
                 'centre_correction' => (string) $r->cc_nom,
                 'centre_ecrit' => (string) $r->ce_nom,
                 'rooms' => [],
+                'room_tot' => [],
+                'room_other' => [],
                 'tot_bepc' => 0,
                 'has_tot' => false,
                 'sum_other' => 0,
@@ -325,10 +346,12 @@ class ExamReportService
             if ($langue === self::BEPC_TOTAL) {
                 $acc[$id]['tot_bepc'] += $eff;
                 $acc[$id]['has_tot'] = true;
+                $acc[$id]['room_tot'][$room] = ($acc[$id]['room_tot'][$room] ?? 0) + $eff;
 
                 continue;
             }
             $acc[$id]['sum_other'] += $eff;
+            $acc[$id]['room_other'][$room] = ($acc[$id]['room_other'][$room] ?? 0) + $eff;
             if ($type === 'BEPC' && $langue !== self::CEPE_KEY) {
                 $label = $this->languageLabel($langue);
                 $acc[$id]['langues'][$label] = ($acc[$id]['langues'][$label] ?? 0) + $eff;
@@ -342,7 +365,15 @@ class ExamReportService
             if ($salles === 0 && $candidats === 0) {
                 continue;
             }
+            // Une ligne par salle occupée, dans l'ordre des numéros : c'est le numérotage des PE (PE1 = première salle…).
+            $roomSizes = [];
+            $rooms = array_filter($c['rooms'], fn ($sum) => $sum > 0);
+            ksort($rooms);
+            foreach (array_keys($rooms) as $roomNumber) {
+                $roomSizes[] = [(int) $roomNumber, $c['has_tot'] ? (int) ($c['room_tot'][$roomNumber] ?? 0) : (int) ($c['room_other'][$roomNumber] ?? 0)];
+            }
             $centres[$id] = [
+                'room_sizes' => $roomSizes,
                 'id' => $id,
                 'dren_id' => $c['dren_id'], 'dren' => $c['dren'],
                 'cisco_id' => $c['cisco_id'], 'cisco' => $c['cisco'],
@@ -437,7 +468,7 @@ class ExamReportService
             ->join('centre_corrections as cc', 'cc.id', '=', 'ce.centre_correction_id')
             ->join('ciscos as cs', 'cs.id', '=', 'cc.cisco_id')
             ->where('rc.annee', $annee)
-            ->select(['rc.centre_ecrit_id', 'rc.categorie', 'rc.effectif']);
+            ->select(['rc.centre_ecrit_id', 'rc.numero_salle', 'rc.categorie', 'rc.effectif']);
         if ($f['dren_id'] > 0) {
             $query->where('cs.dren_id', $f['dren_id']);
         }
@@ -452,12 +483,19 @@ class ExamReportService
         $meta = $config->byCode();
         $perCentre = [];
         $totals = [];
+        $roomSets = [];
+        $centreSets = [];
         foreach ($query->cursor() as $r) {
             $id = (int) $r->centre_ecrit_id;
             $code = (string) $r->categorie;
             $n = (int) $r->effectif;
             $perCentre[$id][$code] = ($perCentre[$id][$code] ?? 0) + $n;
             $totals[$code] = ($totals[$code] ?? 0) + $n;
+            if ($n > 0) {
+                $programmeOfRow = (string) ($meta[$code]['programme'] ?? '?');
+                $roomSets[$programmeOfRow][$id.'|'.$r->numero_salle] = true;
+                $centreSets[$programmeOfRow][$id] = true;
+            }
         }
         if ($totals === []) {
             return $empty;
@@ -478,6 +516,7 @@ class ExamReportService
                 $centres[$id]['programmes'][$programme] = ($centres[$id]['programmes'][$programme] ?? 0) + $n;
             }
             $centres[$id]['langues'] = $langues;
+            $centres[$id]['categories'] = $codes;
         }
 
         // Tableaux nationaux, dans l'ordre configuré.
@@ -492,6 +531,9 @@ class ExamReportService
             $programme = (string) $category['programme'];
             $byProgramme[$programme] = ($byProgramme[$programme] ?? 0) + $n;
             $detail[] = [
+                'code' => $category['code'],
+                'option_code' => (string) $category['option'],
+                'langue' => (string) $category['langue'],
                 'programme' => $programme,
                 'option' => (string) $category['option'] !== '' ? 'Option '.$category['option'] : '—',
                 'label' => (string) $category['label'],
@@ -508,6 +550,8 @@ class ExamReportService
                 'label' => $programmeLabels[$programme] ?? ('Programme '.$programme),
                 'n' => $n,
                 'part' => $grand > 0 ? round($n / $grand * 100, 1) : null,
+                'salles' => count($roomSets[$programme] ?? []),
+                'centres' => count($centreSets[$programme] ?? []),
             ];
         }
 

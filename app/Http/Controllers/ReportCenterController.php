@@ -217,7 +217,7 @@ class ReportCenterController extends Controller
             'd' => $c['dren'], 'c' => $c['cisco'], 'cc' => $c['centre_correction'], 'e' => $c['centre_ecrit'],
             'n' => $c['candidats'], 's' => $c['salles'], 'h' => (int) $c['handicap'], 'x' => (int) $c['eps'],
             'pn' => $c['prev_candidats'], 'ps' => $c['prev_salles'],
-            'l' => (object) $c['langues'], 'ht' => (object) $c['handicap_types'], 'pg' => (object) ($c['programmes'] ?? []),
+            'l' => (object) $c['langues'], 'ht' => (object) $c['handicap_types'], 'pg' => (object) ($c['programmes'] ?? []), 'cg' => (object) ($c['categories'] ?? []),
         ], $data['by_centre']);
 
         $prevDren = [];
@@ -236,6 +236,11 @@ class ReportCenterController extends Controller
                 'has_prev' => $data['has_previous'], 'prev_level' => $data['previous_level'],
                 'registered' => $data['registered']['registered'],
             ],
+            'programmes' => (object) (new \App\Services\BepcInscriptionConfig())->get()['programmes'],
+            'cats' => array_values(array_map(
+                fn ($cat) => ['code' => $cat['code'], 'programme' => $cat['programme'], 'option' => $cat['option'], 'langue' => $cat['langue'], 'label' => $cat['label']],
+                (new \App\Services\BepcInscriptionConfig())->byCode()
+            )),
             'national' => $data['national'],
             'previous' => $data['previous_national'],
             'centres' => $centres,

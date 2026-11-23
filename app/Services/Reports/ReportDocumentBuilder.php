@@ -2,6 +2,8 @@
 
 namespace App\Services\Reports;
 
+use App\Services\BepcInscriptionConfig;
+
 /**
  * Transforme les données calculées (ExamReportService) en un « document » neutre : une liste de blocs
  * (title, heading, kpis, table, chart, note, pagebreak). Chaque format de sortie (HTML, PDF, Word, Excel, CSV)
@@ -192,6 +194,154 @@ class ReportDocumentBuilder
                 $this->col('part', 'Part', 'pct', 'right', 1),
             ], $p['detail']),
             $this->chartBlocks('programmes', $c, 'Candidats par programme et option', array_column($p['detail'], 'full'), [['name' => 'Candidats', 'values' => array_column($p['detail'], 'n')]])
+        );
+    }
+
+    private function sectionProgrammePs(array $d, array $c): array
+    {
+        return $this->programmeRecap($d, $c, 'PS', 'programme_ps');
+    }
+
+    private function sectionProgrammePe(array $d, array $c): array
+    {
+        return $this->programmeRecap($d, $c, 'PE', 'programme_pe');
+    }
+
+    /** Récapitulatif d'un programme : volumes, options, langues, répartition par DREN. */
+    private function programmeRecap(array $d, array $c, string $code, string $key): array
+    {
+        $p = $d['programmes'];
+        $row = collect($p['by_programme'] ?? [])->firstWhere('programme', $code);
+        if ($d['type'] !== 'BEPC' || ! $p['has'] || ! $row) {
+            return [];
+        }
+
+        $detail = array_values(array_filter($p['detail'], fn ($r) => $r['programme'] === $code));
+        $options = [];
+        foreach ($detail as $r) {
+            $name = $r['option_code'] !== '' ? 'Option '.$r['option_code'] : 'Sans option';
+            $options[$name] = ($options[$name] ?? 0) + $r['n'];
+        }
+        $total = (int) $row['n'];
+        $national = (int) $d['national']['candidats'];
+
+        $items = [
+            ['label' => 'Candidats — '.$row['label'], 'value' => ReportText::fmt($total), 'sub' => ReportText::pct($national > 0 ? round($total / $national * 100, 1) : null).' des candidats', 'trend' => null],
+            ['label' => 'Centres concernés', 'value' => ReportText::fmt($row['centres']), 'sub' => null, 'trend' => null],
+            ['label' => 'Salles concernées', 'value' => ReportText::fmt($row['salles']), 'sub' => $row['salles'] > 0 ? ReportText::fmt($total / $row['salles'], 1).' candidats / salle' : null, 'trend' => null],
+        ];
+        if (count($options) > 1) {
+            foreach ($options as $name => $n) {
+                $items[] = ['label' => $row['label'].' · '.$name, 'value' => ReportText::fmt($n), 'sub' => ReportText::pct($total > 0 ? round($n / $total * 100, 1) : null).' du programme', 'trend' => null];
+            }
+        }
+
+        $optionRows = [];
+        foreach ($options as $name => $n) {
+            $optionRows[] = ['label' => $name, 'n' => $n, 'part' => $total > 0 ? round($n / $total * 100, 1) : null];
+        }
+        $detailRows = [];
+        foreach ($detail as $r) {
+            $detailRows[] = [
+                'label' => ($r['option_code'] !== '' ? 'Option '.$r['option_code'].' · ' : '').$r['label'],
+                'n' => $r['n'],
+                'part' => $total > 0 ? round($r['n'] / $total * 100, 1) : null,
+            ];
+        }
+
+        $dren = [];
+        foreach ($d['by_dren'] as $r) {
+            $n = (int) ($r['programmes'][$code] ?? 0);
+            $dren[] = ['dren' => $r['dren'], 'n' => $n, 'part' => $r['candidats'] > 0 ? round($n / $r['candidats'] * 100, 1) : null];
+        }
+        usort($dren, fn ($a, $b) => $b['n'] <=> $a['n']);
+
+        return array_merge(
+            [['type' => 'heading', 'level' => 1, 'text' => 'Programme '.$code.' — '.$row['label']], ['type' => 'kpis', 'key' => $key.'_kpis', 'items' => $items]],
+            $this->tableBlocks($key.'_options', $c, 'Par option', [
+                $this->col('label', 'Option', 'text', 'left', 5), $this->col('n', 'Candidats', 'int', 'right', 2), $this->col('part', 'Part du programme', 'pct', 'right', 2),
+            ], $optionRows),
+            $this->tableBlocks($key, $c, 'Par option et par langue', [
+                $this->col('label', 'Option · langue', 'text', 'left', 5), $this->col('n', 'Candidats', 'int', 'right', 2), $this->col('part', 'Part du programme', 'pct', 'right', 2),
+            ], $detailRows),
+            $this->chartBlocks($key, $c, 'Programme '.$code.' : répartition par option et langue', array_column($detailRows, 'label'), [['name' => 'Candidats', 'values' => array_column($detailRows, 'n')]]),
+            $this->tableBlocks($key.'_dren', $c, 'Candidats du programme '.$code.' par DREN', [
+                $this->col('dren', 'DREN', 'text', 'left', 5), $this->col('n', 'Candidats '.$code, 'int', 'right', 2), $this->col('part', '% des candidats de la DREN', 'pct', 'right', 2),
+            ], $dren),
+            $this->chartBlocks($key.'_dren', $c, 'Candidats du programme '.$code.' par DREN', array_column($dren, 'dren'), [['name' => $code, 'values' => array_column($dren, 'n')]], 'hbar')
+        );
+    }
+
+    /** Écarts entre les deux premiers programmes configurés (PS et PE par défaut). */
+    private function sectionProgrammeDiff(array $d, array $c): array
+    {
+        $p = $d['programmes'];
+        if ($d['type'] !== 'BEPC' || ! $p['has'] || count($p['by_programme']) < 2) {
+            return [];
+        }
+        $a = $p['by_programme'][0];
+        $b = $p['by_programme'][1];
+        $ca = (string) $a['programme'];
+        $cb = (string) $b['programme'];
+        $gap = (int) $a['n'] - (int) $b['n'];
+
+        $kpis = ['type' => 'kpis', 'key' => 'programme_diff_kpis', 'items' => [
+            ['label' => 'Candidats '.$ca, 'value' => ReportText::fmt($a['n']), 'sub' => ReportText::pct($a['part']).' du total', 'trend' => null],
+            ['label' => 'Candidats '.$cb, 'value' => ReportText::fmt($b['n']), 'sub' => ReportText::pct($b['part']).' du total', 'trend' => null],
+            ['label' => 'Écart '.$ca.' − '.$cb, 'value' => ReportText::delta($gap), 'sub' => $b['n'] > 0 ? 'rapport '.ReportText::fmt($a['n'] / $b['n'], 2).' pour 1' : null, 'trend' => $gap > 0 ? 'up' : ($gap < 0 ? 'down' : null)],
+        ]];
+
+        $rows = [];
+        foreach ([['Candidats', 'n', 'int'], ['Centres concernés', 'centres', 'int'], ['Salles concernées', 'salles', 'int']] as [$label, $field]) {
+            $rows[] = ['label' => $label, 'a' => $a[$field], 'b' => $b[$field], 'diff' => (int) $a[$field] - (int) $b[$field]];
+        }
+        $rows[] = [
+            'label' => 'Candidats par salle (moyenne)',
+            'a' => $a['salles'] > 0 ? round($a['n'] / $a['salles'], 1) : null,
+            'b' => $b['salles'] > 0 ? round($b['n'] / $b['salles'], 1) : null,
+            'diff' => ($a['salles'] > 0 && $b['salles'] > 0) ? round($a['n'] / $a['salles'] - $b['n'] / $b['salles'], 1) : null,
+        ];
+
+        // Candidats par langue, selon le programme.
+        $labels = ['allemand' => 'Allemand', 'espagnol' => 'Espagnol', 'anglais' => 'Anglais', 'option_b' => 'Sans langue (option B)', 'sans_langue' => 'Sans anglais'];
+        $byLangue = [];
+        foreach ($p['detail'] as $r) {
+            $key = BepcInscriptionConfig::languageKey(['programme' => $r['programme'], 'option' => $r['option_code'], 'langue' => $r['langue']]);
+            $name = $labels[$key] ?? $r['label'];
+            $byLangue[$name][$r['programme']] = ($byLangue[$name][$r['programme']] ?? 0) + $r['n'];
+        }
+        $langueRows = [];
+        foreach ($byLangue as $name => $values) {
+            $va = (int) ($values[$ca] ?? 0);
+            $vb = (int) ($values[$cb] ?? 0);
+            $langueRows[] = ['label' => $name, 'a' => $va, 'b' => $vb, 'total' => $va + $vb, 'diff' => $va - $vb];
+        }
+
+        $dren = [];
+        foreach ($d['by_dren'] as $r) {
+            $va = (int) ($r['programmes'][$ca] ?? 0);
+            $vb = (int) ($r['programmes'][$cb] ?? 0);
+            $dren[] = ['dren' => $r['dren'], 'a' => $va, 'b' => $vb, 'diff' => $va - $vb, 'part_a' => ($va + $vb) > 0 ? round($va / ($va + $vb) * 100, 1) : null];
+        }
+
+        $compareCols = fn (string $lead, string $leadLabel, string $fmt = 'int') => [
+            $this->col($lead, $leadLabel, 'text', 'left', 5),
+            $this->col('a', $ca, $fmt, 'right', 2),
+            $this->col('b', $cb, $fmt, 'right', 2),
+            $this->col('diff', 'Écart '.$ca.' − '.$cb, 'delta', 'right', 2),
+        ];
+
+        return array_merge(
+            [['type' => 'heading', 'level' => 1, 'text' => 'Écarts entre le programme '.$ca.' et le programme '.$cb], $kpis],
+            $this->tableBlocks('programme_diff', $c, 'Comparaison des deux programmes', $compareCols('label', 'Indicateur', 'auto'), $rows),
+            $this->tableBlocks('programme_diff_langue', $c, 'Candidats par langue, selon le programme', array_merge($compareCols('label', 'Langue'), [$this->col('total', 'Total', 'int', 'right', 2)]), $langueRows),
+            $this->chartBlocks('programme_diff_langue', $c, 'Candidats par langue : '.$ca.' et '.$cb, array_column($langueRows, 'label'), [
+                ['name' => $ca, 'values' => array_column($langueRows, 'a')], ['name' => $cb, 'values' => array_column($langueRows, 'b')],
+            ], 'bar'),
+            $this->tableBlocks('programme_diff_dren', $c, 'Par DREN', array_merge($compareCols('dren', 'DREN'), [$this->col('part_a', '% '.$ca, 'pct', 'right', 2)]), $dren),
+            $this->chartBlocks('programme_diff_dren', $c, 'Candidats '.$ca.' et '.$cb.' par DREN', array_column($dren, 'dren'), [
+                ['name' => $ca, 'values' => array_column($dren, 'a')], ['name' => $cb, 'values' => array_column($dren, 'b')],
+            ], 'hbar')
         );
     }
 
@@ -584,11 +734,14 @@ class ReportDocumentBuilder
      * @param  array<int,array{name:string,values:array<int,mixed>}>  $series
      * @return array<int,array<string,mixed>>
      */
-    private function chartBlocks(string $key, array $c, string $title, array $labels, array $series): array
+    private function chartBlocks(string $key, array $c, string $title, array $labels, array $series, ?string $force = null): array
     {
-        $kind = $c['charts'][$key] ?? ($c['charts'][preg_replace('/_(dren|cisco|centre|types)$/', '', $key)] ?? 'none');
+        $kind = $c['charts'][$key] ?? ($c['charts'][preg_replace('/_(dren|cisco|centre|types|langue|options)$/', '', $key)] ?? 'none');
         if ($kind === 'none' || ($c['display'][$key] ?? 'both') === 'table' || $labels === []) {
             return [];
+        }
+        if ($force !== null) {
+            $kind = $force;
         }
         // Une série sans aucune valeur n'a rien à tracer.
         $hasValue = false;
