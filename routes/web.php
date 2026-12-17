@@ -22,8 +22,10 @@ use App\Http\Controllers\HrDashboardController;
 use App\Http\Controllers\HrDocumentController;
 use App\Http\Controllers\HrPersonnelController;
 use App\Http\Controllers\Admin\HrSettingsController;
+use App\Http\Controllers\CandidateAgeController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\RepartitionReportController;
+use App\Http\Controllers\SaisieImportController;
 use App\Http\Controllers\Vacation2026Controller;
 use App\Http\Controllers\Vacation2026DashboardController;
 use App\Http\Controllers\Vacation2026BesoinsController;
@@ -79,11 +81,25 @@ Route::middleware(['auth', 'nonlogistique'])->group(function () {
         ->name('bepc.repartition.create');
     Route::post('/bepc/repartition', [BepcRepartitionController::class, 'store'])
         ->name('bepc.repartition.store');
+            // Import d'un canevas Excel / CSV dans la saisie (CEPE et BEPC).
+    Route::get('/bepc/repartition/import/modele', [SaisieImportController::class, 'template'])->name('bepc.repartition.import.template');
+    Route::post('/bepc/repartition/import', [SaisieImportController::class, 'analyse'])->name('bepc.repartition.import');
+    Route::get('/bepc/repartition/import/{token}', [SaisieImportController::class, 'preview'])->name('bepc.repartition.import.preview');
+    Route::post('/bepc/repartition/import/{token}', [SaisieImportController::class, 'confirm'])->name('bepc.repartition.import.confirm');
     // Demande de correction envoyée à l'administrateur (effectif, point de largage, axe, centre à effacer).
     Route::get('/corrections', [CorrectionRequestController::class, 'index'])
         ->name('corrections.index');
     Route::post('/corrections', [CorrectionRequestController::class, 'store'])
         ->name('corrections.store');
+        //resaka age min et max
+            // Âges minimum et maximum des candidats par examen.
+    Route::get('/ages', [CandidateAgeController::class, 'index'])->name('ages.index');
+    Route::post('/ages', [CandidateAgeController::class, 'store'])->name('ages.store');
+    Route::get('/ages/modele', [CandidateAgeController::class, 'template'])->name('ages.template');
+    Route::post('/ages/import', [CandidateAgeController::class, 'import'])->name('ages.import');
+    Route::put('/ages/{id}', [CandidateAgeController::class, 'update'])->whereNumber('id')->name('ages.update');
+    Route::delete('/ages/{id}', [CandidateAgeController::class, 'destroy'])->whereNumber('id')->name('ages.destroy');
+    Route::post('/ages/{id}/verification', [CandidateAgeController::class, 'toggle'])->whereNumber('id')->name('ages.toggle');
 
     // Centre des rapports : toutes les sorties (aperçu, PDF, Word, Excel, CSV) et le tableau de bord interactif.
     Route::get('/rapports', [ReportCenterController::class, 'index'])->name('reports.index');

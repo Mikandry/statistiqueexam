@@ -209,7 +209,15 @@
                         <span class="app-sidebar-link-meta">Agents, PE et grandes enveloppes</span>
                     </span>
                 </a>
-
+                <a class="{{ request()->routeIs('ages.*') ? $activeItem : $idleItem }}" href="{{ route('ages.index') }}">
+                    <span class="app-sidebar-icon-wrap bg-amber-500/10 text-amber-400 group-hover:scale-110 group-hover:bg-amber-500/20">
+                        <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </span>
+                    <span class="app-sidebar-copy-block">
+                        <span class="app-sidebar-link-title">Âges min / max</span>
+                        <span class="app-sidebar-link-meta">Candidats les plus jeunes / âgés</span>
+                    </span>
+                </a>
                 <a class="{{ request()->routeIs('reports.*') ? $activeItem : $idleItem }}" href="{{ route('reports.index') }}">
                     <span class="app-sidebar-icon-wrap bg-teal-500/10 text-teal-400 group-hover:scale-110 group-hover:bg-teal-500/20">
                         <svg class="h-4 w-4 stroke-[2]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>

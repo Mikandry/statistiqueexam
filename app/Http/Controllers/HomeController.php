@@ -34,6 +34,7 @@ class HomeController extends Controller
             $cards[] = ['title' => 'Statistiques et répartition', 'text' => 'Saisie des salles et candidats, répartitions, rapports.', 'route' => 'bepc.repartition.create', 'tone' => 'blue', 'icon' => 'rooms'];
             $cards[] = ['title' => 'Centre des rapports', 'text' => 'PDF, Word, Excel, tableau de bord interactif et comparaison avec l\'année précédente.', 'route' => 'reports.index', 'tone' => 'teal', 'icon' => 'chart'];
             $cards[] = ['title' => 'Répartition équitable', 'text' => 'Agents, petites et grandes enveloppes : parts égales, suivi et fiches à signer.', 'route' => 'repartition.equitable', 'tone' => 'violet', 'icon' => 'split'];
+                        $cards[] = ['title' => 'Âges min / max', 'text' => 'Candidats les plus jeunes et les plus âgés par CISCO et DREN, avec suivi de vérification.', 'route' => 'ages.index', 'tone' => 'amber', 'icon' => 'users'];
             if (! $user->isAdmin()) {
                 $cards[] = ['title' => 'Signaler une erreur', 'text' => 'Une erreur de saisie ? Envoyez une demande de correction à l\'administrateur.', 'route' => 'corrections.index', 'tone' => 'rose', 'icon' => 'alert'];
             }

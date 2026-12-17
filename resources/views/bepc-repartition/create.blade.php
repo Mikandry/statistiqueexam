@@ -117,10 +117,90 @@
                         </form>
                     </div>
 
-                    <form method="POST" action="{{ route('bepc.repartition.store') }}">
+                    <form method="POST" action="{{ route('bepc.repartition.store') }}" enctype="multipart/form-data">
                         @csrf
                         <input type="hidden" name="nombre_salles" value="{{ $nombreSalles }}">
                         <input type="hidden" name="type_examen" value="{{ $stickyTypeExamen }}">
+                        {{-- Import d'un canevas Excel / CSV --}}
+{{-- <div class="ui-card" style="margin-bottom:24px">
+    <div class="ui-card-h">
+        <div>
+            <h2>Importer un canevas (Excel ou CSV)</h2>
+            <small>
+                {{ $stickyTypeExamen === 'CEPE' ? 'Candidats par salle.' : 'Effectifs par salle'.(($inscriptionEnabled ?? false) ? ' et par programme (PS / PE, options, langues).' : '.') }}
+                Une salle indisponible : écrivez « indisponible » dans la remarque. Choisissez d'abord le centre ci-dessous, ou laissez les noms dans le canevas pour importer plusieurs centres.
+            </small>
+        </div>
+        <div class="ui-row">
+            <a class="ui-btn ghost sm" href="{{ route('bepc.repartition.import.template', ['type_examen' => $stickyTypeExamen, 'mode' => 'wide', 'salles' => $nombreSalles]) }}">Modèle : un centre</a>
+            <a class="ui-btn ghost sm" href="{{ route('bepc.repartition.import.template', ['type_examen' => $stickyTypeExamen, 'mode' => 'multi', 'salles' => $nombreSalles]) }}">Modèle : plusieurs centres</a>
+        </div>
+    </div>
+    <div class="ui-card-b pad ui-row">
+        <input class="ui-input" type="file" name="import_file" accept=".xlsx,.xls,.ods,.csv,.txt" style="max-width:420px; padding-top:8px">
+        <button class="ui-btn accent" type="submit" formaction="{{ route('bepc.repartition.import', ['type_examen' => $stickyTypeExamen]) }}" formnovalidate>Importer le canevas</button>
+    </div>
+    @if($errors->has('import_file'))<div class="ui-note err" style="margin:0 24px 20px">{{ $errors->first('import_file') }}</div>@endif
+    @if(session('import_warnings'))
+        <div class="ui-note warn" style="margin:0 24px 20px">@foreach(session('import_warnings') as $w)<div>{{ $w }}</div>@endforeach</div>
+    @endif
+</div> --}}
+            @php
+    $pendingImports = [];
+    try {
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        foreach ($disk->files('saisie-imports') as $file) {
+            if (! str_ends_with($file, '.json')) { continue; }
+            $data = json_decode((string) $disk->get($file), true);
+            if (! is_array($data)) { continue; }
+            $left = collect($data['blocks'] ?? [])->filter(fn ($b) => empty($b['done']))->count();
+            if ($left === 0) { continue; }
+            $pendingImports[] = [
+                'token' => basename($file, '.json'),
+                'type' => $data['type'] ?? '',
+                'left' => $left,
+                'date' => \Illuminate\Support\Carbon::createFromTimestamp($disk->lastModified($file))->format('d/m/Y H:i'),
+            ];
+        }
+    } catch (\Throwable $e) {
+        $pendingImports = [];
+    }
+@endphp
+
+{{-- Import d'un canevas Excel / CSV --}}
+<div class="ui-card" style="margin-bottom:24px">
+    <div class="ui-card-h">
+        <div>
+            <h2>Importer un canevas (Excel ou CSV)</h2>
+            <small>
+                {{ $stickyTypeExamen === 'CEPE' ? 'Candidats par salle.' : 'Effectifs par salle'.(($inscriptionEnabled ?? false) ? ' et par programme (PS / PE, options, langues).' : '.') }}
+                Une salle indisponible : écrivez « indisponible » dans la remarque. Choisissez d'abord le centre ci-dessous, ou laissez les noms dans le canevas pour importer plusieurs centres.
+            </small>
+        </div>
+        <div class="ui-row">
+            <a class="ui-btn ghost sm" href="{{ route('bepc.repartition.import.template', ['type_examen' => $stickyTypeExamen, 'mode' => 'wide', 'salles' => $nombreSalles]) }}">Modèle : un centre</a>
+            <a class="ui-btn ghost sm" href="{{ route('bepc.repartition.import.template', ['type_examen' => $stickyTypeExamen, 'mode' => 'multi', 'salles' => $nombreSalles]) }}">Modèle : plusieurs centres</a>
+        </div>
+    </div>
+    <div class="ui-card-b pad ui-row">
+        <input class="ui-input" type="file" name="import_file" accept=".xlsx,.xls,.ods,.csv,.txt" style="max-width:420px; padding-top:8px">
+        <button class="ui-btn accent" type="submit" formaction="{{ route('bepc.repartition.import', ['type_examen' => $stickyTypeExamen]) }}" formnovalidate>Importer le canevas</button>
+    </div>
+
+    @if(count($pendingImports) > 0)
+        <div class="ui-note warn" style="margin:0 24px 20px">
+            <b>Imports en attente de confirmation</b> (ressemblances à valider, centres à ajouter) :
+            @foreach($pendingImports as $pi)
+                <div><a href="{{ route('bepc.repartition.import.preview', $pi['token']) }}"><b>Reprendre l'import {{ $pi['type'] }}</b></a> — {{ $pi['left'] }} centre(s) restant(s), envoyé le {{ $pi['date'] }}</div>
+            @endforeach
+        </div>
+    @endif
+    @if($errors->has('import_file'))<div class="ui-note err" style="margin:0 24px 20px">{{ $errors->first('import_file') }}</div>@endif
+    @if(session('import_done'))<div class="ui-note ok" style="margin:0 24px 20px">@foreach(session('import_done') as $d)<div>✓ {{ $d }}</div>@endforeach</div>@endif
+    @if(session('import_warnings'))
+        <div class="ui-note warn" style="margin:0 24px 20px">@foreach(session('import_warnings') as $w)<div>{{ $w }}</div>@endforeach</div>
+    @endif
+</div>
 
                         <div class="mb-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                             <h2 class="mb-6 text-sm font-black uppercase tracking-widest text-slate-400 pb-4 border-b border-slate-100">
